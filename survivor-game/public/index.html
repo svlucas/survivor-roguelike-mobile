@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Roguelite - Phaser 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            border: 2px solid #00ff88;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ff88;
+            font-size: 12px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="game"></div>
+    <div id="info">
+        <p>Roguelite - Phaser 3</p>
+        <p id="fps"></p>
+    </div>
+
+    <!-- Phaser Library -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.js"></script>
+
+    <!-- Constants -->
+    <script>
+        const CHARACTERS = {
+            WARRIOR: {
+                name: 'Guerreiro',
+                health: 100,
+                attack: 10,
+                speed: 2,
+                color: 0xc9b037,
+                description: 'Alta vida, dano médio'
+            },
+            MAGE: {
+                name: 'Mago',
+                health: 60,
+                attack: 15,
+                speed: 2.5,
+                color: 0x3498db,
+                description: 'Baixa vida, alto dano'
+            },
+            ASSASSIN: {
+                name: 'Assassino',
+                health: 75,
+                attack: 18,
+                speed: 3,
+                color: 0xe94560,
+                description: 'Velocidade extrema'
+            }
+        };
+
+        const UPGRADE_TYPES = {
+            HEALTH: 'health',
+            DAMAGE: 'damage',
+            SPEED: 'speed',
+            CRITICAL: 'critical',
+            LIFESTEAL: 'lifesteal'
+        };
+
+        const COLORS = {
+            BACKGROUND: 0x1a1a2e,
+            TEXT: 0xeaeaea,
+            ACCENT_GREEN: 0x00ff88,
+            ACCENT_MAGENTA: 0xff006e,
+            ACCENT_CYAN: 0x00d4ff,
+            RED: 0xd62828,
+            GOLD: 0xdaa520
+        };
+
+        const ENEMY_TYPES = {
+            GOBLIN: { name: 'Goblin', health: 15, attack: 3, speed: 2.5, color: 0x52b788, gold: 10 },
+            WOLF: { name: 'Lobo', health: 25, attack: 5, speed: 2.8, color: 0x6f4e37, gold: 15 },
+            ORC: { name: 'Orc', health: 40, attack: 8, speed: 1.8, color: 0x2d6a4f, gold: 25 },
+            SKELETON: { name: 'Esqueleto', health: 20, attack: 6, speed: 2.2, color: 0xf8f9fa, gold: 18 }
+        };
+    </script>
+
+    <!-- SaveManager -->
+    <script>
+        class SaveManager {
+            static init() {
+                if (!localStorage.getItem('roguelite_gold')) {
+                    localStorage.setItem('roguelite_gold', '0');
+                }
+                if (!localStorage.getItem('roguelite_health_mult')) {
+                    localStorage.setItem('roguelite_health_mult', '1');
+                }
+                if (!localStorage.getItem('roguelite_attack_mult')) {
+                    localStorage.setItem('roguelite_attack_mult', '1');
+                }
+            }
+
+            static getTotalGold() {
+                return parseInt(localStorage.getItem('roguelite_gold') || '0');
+            }
+
+            static addGold(amount) {
+                const current = this.getTotalGold();
+                localStorage.setItem('roguelite_gold', (current + amount).toString());
+            }
+
+            static getHealthMultiplier() {
+                return parseFloat(localStorage.getItem('roguelite_health_mult') || '1');
+            }
+
+            static getAttackMultiplier() {
+                return parseFloat(localStorage.getItem('roguelite_attack_mult') || '1');
+            }
+        }
+    </script>
+
+    <!-- Player -->
+    <script>
+        class Player extends Phaser.Physics.Arcade.Sprite {
+            constructor(scene, x, y, character) {
+                super(scene, x, y);
+                
+                scene.add.existing(this);
+                scene.physics.add.existing(this);
+
+                this.character = character;
+                this.characterData = CHARACTERS[character];
+                
+                this.maxHealth = this.characterData.health * SaveManager.getHealthMultiplier();
+                this.health = this.maxHealth;
+                this.attack = this.characterData.attack * SaveManager.getAttackMultiplier();
+                this.speed = this.characterData.speed;
+                
+                this.isDead = false;
+                this.lastAttackTime = 0;
+                this.attackCooldown = 500;
+                this.moveVector = { x: 0, y: 0 };
+
+                this.setDisplaySize(40, 40);
+                this.setCollideWorldBounds(true);
+                this.setBounce(0.1);
+                this.body.setDrag(1);
+                
+                // Criar textura
+                const graphics = scene.make.graphics({x: 0, y: 0, add: false});
+                graphics.fillStyle(this.characterData.color, 1);
+                graphics.fillCircle(20, 20, 18);
+                graphics.lineStyle(2, 0xffffff, 1);
+                graphics.strokeCircle(20, 20, 18);
+                graphics.generateTexture('player', 40, 40);
+                graphics.destroy();
+
+                this.setTexture('player');
+                this.setupInput();
+            }
+
+            setupInput() {
+                this.scene.input.keyboard.on('keydown-W', () => { this.moveVector.y = -1; });
+                this.scene.input.keyboard.on('keyup-W', () => { this.moveVector.y = 0; });
+                this.scene.input.keyboard.on('keydown-S', () => { this.moveVector.y = 1; });
+                this.scene.input.keyboard.on('keyup-S', () => { this.moveVector.y = 0; });
+                this.scene.input.keyboard.on('keydown-A', () => { this.moveVector.x = -1; });
+                this.scene.input.keyboard.on('keyup-A', () => { this.moveVector.x = 0; });
+                this.scene.input.keyboard.on('keydown-D', () => { this.moveVector.x = 1; });
+                this.scene.input.keyboard.on('keyup-D', () => { this.moveVector.x = 0; });
+            }
+
+            update() {
+                if (this.isDead) return;
+
+                const speed = this.speed * 80;
+                this.setVelocity(
+                    this.moveVector.x * speed,
+                    this.moveVector.y * speed
+                );
+
+                this.scene.updateHPDisplay();
+            }
+
+            attack() {
+                if (!this.canAttack()) return;
+
+                this.lastAttackTime = this.scene.time.now;
+
+                const gameScene = this.scene;
+                gameScene.enemies.children.entries.forEach(enemy => {
+                    if (enemy.active) {
+                        const dist = Phaser.Math.Distance.Between(
+                            this.x, this.y, enemy.x, enemy.y
+                        );
+                        if (dist < 80) {
+                            let damage = this.attack;
+                            // Crítico
+                            if (Math.random() < 0.15) {
+                                damage *= 1.5;
+                            }
+                            enemy.takeDamage(damage);
+                        }
+                    }
+                });
+
+                this.setTint(0xffff00);
+                this.scene.time.delayedCall(100, () => this.clearTint());
+            }
+
+            canAttack() {
+                return this.scene.time.now - this.lastAttackTime >= this.attackCooldown;
+            }
+
+            takeDamage(damage) {
+                this.health -= damage;
+
+                this.setTint(0xff0000);
+                this.scene.time.delayedCall(100, () => this.clearTint());
+
+                if (this.health <= 0) {
+                    this.die();
+                }
+            }
+
+            die() {
+                this.isDead = true;
+                this.setActive(false);
+                this.scene.time.delayedCall(500, () => this.scene.endGame());
+            }
+
+            applyUpgrade(upgrade) {
+                switch (upgrade.type) {
+                    case UPGRADE_TYPES.HEALTH:
+                        this.maxHealth *= 1.2;
+                        this.health = this.maxHealth;
+                        break;
+                    case UPGRADE_TYPES.DAMAGE:
+                        this.attack *= 1.15;
+                        break;
+                    case UPGRADE_TYPES.SPEED:
+                        this.speed *= 1.25;
+                        break;
+                }
+            }
+        }
+    </script>
+
+    <!-- Enemy -->
+    <script>
+        class Enemy extends Phaser.Physics.Arcade.Sprite {
+            constructor(scene, x, y, type, data) {
+                super(scene, x, y);
+
+                scene.add.existing(this);
+                scene.physics.add.existing(this);
+
+                this.type = type;
+                this.enemyData = data;
+                this.health = data.health;
+                this.maxHealth = data.health;
+                this.attack = data.attack;
+                this.speed = data.speed;
+                this.goldDrop = data.gold;
+
+                this.setDisplaySize(32, 32);
+                this.setCollideWorldBounds(true);
+                this.setBounce(0.3);
+                this.body.setDrag(1);
+
+                // Criar textura
+                const graphics = scene.make.graphics({x: 0, y: 0, add: false});
+                graphics.fillStyle(data.color, 1);
+                graphics.fillCircle(16, 16, 14);
+                graphics.lineStyle(2, 0xffffff, 1);
+                graphics.strokeCircle(16, 16, 14);
+                graphics.generateTexture(`enemy_${type}`, 32, 32);
+                graphics.destroy();
+
+                this.setTexture(`enemy_${type}`);
+
+                this.lastAttackTime = 0;
+                this.attackCooldown = 800;
+            }
+
+            update() {
+                if (!this.active) return;
+
+                const player = this.scene.player;
+                if (player && player.active) {
+                    const dx = player.x - this.x;
+                    const dy = player.y - this.y;
+                    const distance = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
+
+                    if (distance < 200) {
+                        if (distance < 40) {
+                            this.attack();
+                            this.setVelocity(0, 0);
+                        } else {
+                            const vx = (dx / distance) * this.speed * 80;
+                            const vy = (dy / distance) * this.speed * 80;
+                            this.setVelocity(vx, vy);
+                        }
+                    } else {
+                        this.setVelocity(0, 0);
+                    }
+                }
+            }
+
+            attack() {
+                if (this.scene.time.now - this.lastAttackTime < this.attackCooldown) {
+                    return;
+                }
+
+                this.lastAttackTime = this.scene.time.now;
+
+                const player = this.scene.player;
+                if (player && player.active) {
+                    player.takeDamage(this.attack);
+                }
+            }
+
+            takeDamage(damage) {
+                this.health -= damage;
+
+                this.setTint(0xffff00);
+                this.scene.time.delayedCall(100, () => this.clearTint());
+
+                if (this.health <= 0) {
+                    this.die();
+                }
+            }
+
+            die() {
+                this.scene.currentGold += this.goldDrop;
+                this.scene.updateGoldDisplay();
+                this.scene.enemies.remove(this);
+                this.destroy();
+                
+                if (this.scene.enemies.children.entries.length === 0) {
+                    this.scene.completeWave();
+                }
+            }
+        }
+    </script>
+
+    <!-- UpgradeManager -->
+    <script>
+        class UpgradeManager {
+            static UPGRADES = [
+                { id: 1, name: '+20% Vida', type: UPGRADE_TYPES.HEALTH, description: 'Aumenta sua vida máxima' },
+                { id: 2, name: '+15% Dano', type: UPGRADE_TYPES.DAMAGE, description: 'Aumenta seu ataque' },
+                { id: 3, name: '+25% Velocidade', type: UPGRADE_TYPES.SPEED, description: 'Move e ataca mais rápido' }
+            ];
+
+            static getRandomUpgrades(count = 3) {
+                const shuffled = Phaser.Utils.Array.Shuffle([...this.UPGRADES]);
+                return shuffled.slice(0, count);
+            }
+        }
+    </script>
+
+    <!-- Scenes -->
+    <script>
+        // MenuScene
+        class MenuScene extends Phaser.Scene {
+            constructor() {
+                super('Menu');
+            }
+
+            create() {
+                const width = this.cameras.main.width;
+                const height = this.cameras.main.height;
+
+                this.add.rectangle(width / 2, height / 2, width, height, COLORS.BACKGROUND).setOrigin(0.5);
+
+                this.add.text(width / 2, height / 4, 'ROGUELITE', {
+                    fontSize: '48px',
+                    fontStyle: 'bold',
+                    fill: '#00ff88'
+                }).setOrigin(0.5);
+
+                this.add.text(width / 2, height / 4 + 60, 'Uma jornada sem volta...', {
+                    fontSize: '16px',
+                    fill: '#eaeaea'
+                }).setOrigin(0.5);
+
+                const totalGold = SaveManager.getTotalGold();
+                this.add.text(width / 2, height / 2 - 40, `Ouro Total: ${totalGold}`, {
+                    fontSize: '14px',
+                    fill: '#daa520'
+                }).setOrigin(0.5);
+
+                // Botão Novo Jogo
+                const newGameBtn = this.add.rectangle(width / 2, height / 2 + 40, 150, 50, COLORS.ACCENT_CYAN);
+                newGameBtn.setInteractive();
+                newGameBtn.on('pointerdown', () => this.scene.start('Game'));
+                newGameBtn.on('pointerover', () => newGameBtn.setFillStyle(COLORS.ACCENT_GREEN));
+                newGameBtn.on('pointerout', () => newGameBtn.setFillStyle(COLORS.ACCENT_CYAN));
+
+                this.add.text(width / 2, height / 2 + 40, 'NOVO JOGO', {
+                    fontSize: '16px',
+                    fontStyle: 'bold',
+                    fill: COLORS.BACKGROUND
+                }).setOrigin(0.5);
+            }
+        }
+
+        // GameScene
+        class GameScene extends Phaser.Scene {
+            constructor() {
+                super('Game');
+            }
+
+            init(data) {
+                this.selectedCharacter = data?.character || 'WARRIOR';
+                this.currentWave = 1;
+                this.currentGold = 0;
+                this.enemies = null;
+                this.player = null;
+            }
+
+            create() {
+                const width = this.cameras.main.width;
+                const height = this.cameras.main.height;
+
+                this.add.rectangle(width / 2, height / 2, width, height, COLORS.BACKGROUND).setOrigin(0.5);
+
+                // Criar player
+                this.player = new Player(this, width / 2, height / 2, this.selectedCharacter);
+
+                // Grupo de inimigos
+                this.enemies = this.physics.add.group();
+
+                // UI
+                this.hpText = this.add.text(10, 10, '', {
+                    fontSize: '12px',
+                    fill: '#ffffff'
+                });
+
+                this.goldText = this.add.text(width - 10, 10, '', {
+                    fontSize: '12px',
+                    fill: '#daa520'
+                }).setOrigin(1, 0);
+
+                this.waveText = this.add.text(width / 2, 10, '', {
+                    fontSize: '14px',
+                    fill: '#00ff88',
+                    fontStyle: 'bold'
+                }).setOrigin(0.5, 0);
+
+                this.updateHPDisplay();
+                this.updateGoldDisplay();
+                this.updateWaveDisplay();
+
+                // Input
+                this.input.keyboard.on('keydown-SPACE', () => {
+                    if (this.player && !this.player.isDead) {
+                        this.player.attack();
+                    }
+                });
+
+                // Iniciar onda
+                this.startWave();
+            }
+
+            update() {
+                if (!this.player || this.player.isDead) return;
+
+                this.player.update();
+
+                // Atualizar inimigos
+                this.enemies.children.entries.forEach(enemy => {
+                    if (enemy.active) {
+                        enemy.update();
+                    }
+                });
+
+                // Auto-ataque
+                if (this.player.canAttack()) {
+                    const closestEnemy = this.getClosestEnemy();
+                    if (closestEnemy && closestEnemy.active) {
+                        const dist = Phaser.Math.Distance.Between(
+                            this.player.x, this.player.y,
+                            closestEnemy.x, closestEnemy.y
+                        );
+                        if (dist < 100) {
+                            this.player.attack();
+                        }
+                    }
+                }
+            }
+
+            startWave() {
+                this.updateWaveDisplay();
+                
+                const enemyCount = 3 + (this.currentWave - 1);
+                
+                for (let i = 0; i < enemyCount; i++) {
+                    this.time.delayedCall(i * 300, () => {
+                        this.spawnEnemy();
+                    });
+                }
+            }
+
+            spawnEnemy() {
+                const x = Phaser.Math.Between(50, 462);
+                const y = Phaser.Math.Between(50, 462);
+                
+                const dist = Phaser.Math.Distance.Between(x, y, this.player.x, this.player.y);
+                if (dist < 100) {
+                    return this.spawnEnemy();
+                }
+
+                const types = Object.keys(ENEMY_TYPES);
+                const type = types[Phaser.Math.Between(0, types.length - 1)];
+                const data = ENEMY_TYPES[type];
+                
+                const enemy = new Enemy(this, x, y, type, data);
+                this.enemies.add(enemy);
+            }
+
+            getClosestEnemy() {
+                let closest = null;
+                let closestDist = 200;
+
+                this.enemies.children.entries.forEach(enemy => {
+                    if (enemy.active) {
+                        const dist = Phaser.Math.Distance.Between(
+                            this.player.x, this.player.y,
+                            enemy.x, enemy.y
+                        );
+                        if (dist < closestDist) {
+                            closest = enemy;
+                            closestDist = dist;
+                        }
+                    }
+                });
+
+                return closest;
+            }
+
+            updateHPDisplay() {
+                if (!this.player) return;
+                this.hpText.setText(`HP: ${Math.max(0, this.player.health.toFixed(0))}/${this.player.maxHealth.toFixed(0)}`);
+            }
+
+            updateGoldDisplay() {
+                this.goldText.setText(`💰 ${this.currentGold}`);
+            }
+
+            updateWaveDisplay() {
+                this.waveText.setText(`ONDA ${this.currentWave}`);
+            }
+
+            completeWave() {
+                this.currentWave++;
+                this.scene.launch('Upgrade', { 
+                    gameScene: this,
+                    currentWave: this.currentWave,
+                    currentGold: this.currentGold
+                });
+                this.scene.pause();
+            }
+
+            endGame() {
+                SaveManager.addGold(this.currentGold);
+                this.scene.start('GameOver', {
+                    wave: this.currentWave,
+                    gold: this.currentGold
+                });
+            }
+        }
+
+        // UpgradeScene
+        class UpgradeScene extends Phaser.Scene {
+            constructor() {
+                super('Upgrade');
+            }
+
+            init(data) {
+                this.gameScene = data.gameScene;
+            }
+
+            create() {
+                const width = this.cameras.main.width;
+                const height = this.cameras.main.height;
+
+                this.add.rectangle(0, 0, width, height, 0x000000, 0.7).setOrigin(0);
+
+                this.add.text(width / 2, 40, 'ESCOLHA UM UPGRADE', {
+                    fontSize: '20px',
+                    fontStyle: 'bold',
+                    fill: '#00ff88'
+                }).setOrigin(0.5);
+
+                const upgrades = UpgradeManager.getRandomUpgrades(3);
+
+                upgrades.forEach((upgrade, index) => {
+                    this.createUpgradeCard(upgrade, index, upgrades.length);
+                });
+            }
+
+            createUpgradeCard(upgrade, index, total) {
+                const width = this.cameras.main.width;
+                const cardWidth = 120;
+                const spacing = 20;
+                const totalWidth = (cardWidth * total) + (spacing * (total - 1));
+                const startX = (width - totalWidth) / 2;
+                const x = startX + (index * (cardWidth + spacing)) + cardWidth / 2;
+                const y = this.cameras.main.height / 2;
+
+                const card = this.add.rectangle(x, y, cardWidth, 160, COLORS.ACCENT_CYAN);
+                card.setInteractive();
+                card.on('pointerdown', () => this.selectUpgrade(upgrade));
+                card.on('pointerover', () => card.setFillStyle(COLORS.ACCENT_GREEN));
+                card.on('pointerout', () => card.setFillStyle(COLORS.ACCENT_CYAN));
+
+                this.add.text(x, y - 50, upgrade.name, {
+                    fontSize: '11px',
+                    fontStyle: 'bold',
+                    fill: COLORS.BACKGROUND,
+                    align: 'center',
+                    wordWrap: { width: cardWidth - 10 }
+                }).setOrigin(0.5);
+
+                this.add.text(x, y + 20, upgrade.description, {
+                    fontSize: '9px',
+                    fill: COLORS.BACKGROUND,
+                    align: 'center',
+                    wordWrap: { width: cardWidth - 10 }
+                }).setOrigin(0.5);
+            }
+
+            selectUpgrade(upgrade) {
+                const gameScene = this.scene.get('Game');
+                gameScene.player.applyUpgrade(upgrade);
+                gameScene.scene.resume();
+                this.scene.stop();
+                gameScene.startWave();
+            }
+        }
+
+        // GameOverScene
+        class GameOverScene extends Phaser.Scene {
+            constructor() {
+                super('GameOver');
+            }
+
+            init(data) {
+                this.wavesSurvived = data.wave;
+                this.goldEarned = data.gold;
+            }
+
+            create() {
+                const width = this.cameras.main.width;
+                const height = this.cameras.main.height;
+
+                this.add.rectangle(width / 2, height / 2, width, height, COLORS.BACKGROUND).setOrigin(0.5);
+
+                this.add.text(width / 2, height / 4, 'GAME OVER', {
+                    fontSize: '40px',
+                    fontStyle: 'bold',
+                    fill: '#d62828'
+                }).setOrigin(0.5);
+
+                this.add.text(width / 2, height / 2 - 40, `Ondas Sobrevividas: ${this.wavesSurvived}`, {
+                    fontSize: '16px',
+                    fill: '#eaeaea'
+                }).setOrigin(0.5);
+
+                this.add.text(width / 2, height / 2 + 20, `Ouro Ganho: ${this.goldEarned}`, {
+                    fontSize: '16px',
+                    fill: '#daa520'
+                }).setOrigin(0.5);
+
+                const backBtn = this.add.rectangle(width / 2, height / 2 + 100, 150, 50, COLORS.ACCENT_CYAN);
+                backBtn.setInteractive();
+                backBtn.on('pointerdown', () => this.scene.start('Menu'));
+                backBtn.on('pointerover', () => backBtn.setFillStyle(COLORS.ACCENT_GREEN));
+                backBtn.on('pointerout', () => backBtn.setFillStyle(COLORS.ACCENT_CYAN));
+
+                this.add.text(width / 2, height / 2 + 100, 'VOLTAR', {
+                    fontSize: '16px',
+                    fontStyle: 'bold',
+                    fill: COLORS.BACKGROUND
+                }).setOrigin(0.5);
+            }
+        }
+    </script>
+
+    <!-- Game Config & Init -->
+    <script>
+        const config = {
+            type: Phaser.AUTO,
+            width: 512,
+            height: 512,
+            scale: {
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH,
+                parent: 'game',
+                orientation: Phaser.Scale.Portrait,
+                expandParent: true
+            },
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            render: {
+                pixelArt: true,
+                antialias: false,
+                roundPixels: true
+            },
+            scene: [MenuScene, GameScene, UpgradeScene, GameOverScene]
+        };
+
+        const game = new Phaser.Game(config);
+
+        // Inicializar SaveManager
+        SaveManager.init();
+
+        // Mostrar FPS
+        let fpsCounter = document.getElementById('fps');
+        setInterval(() => {
+            if (game.loop) {
+                fpsCounter.textContent = `FPS: ${game.loop.actualFps.toFixed(0)}`;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
