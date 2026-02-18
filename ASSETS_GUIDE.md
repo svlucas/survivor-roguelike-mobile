@@ -1,334 +1,371 @@
-# 🎨 GUIA COMPLETO - ADICIONAR ASSETS AO SURVIVOR
+# 🎨 GUIA DE ASSETS - SURVIVOR v1.0.1
 
-## 📋 RESUMO DOS ASSETS NECESSÁRIOS
+## 📋 ASSETS NECESSÁRIOS (15 arquivos)
 
-Total de assets a buscar: **17 itens**
+### 1️⃣ PERSONAGEM (1 arquivo)
 
-Categorias:
-- 3 Personagens
-- 6 Inimigos
-- 1 Tipo de Projectil
-- 1 Moeda
-
----
-
-## 🎯 COMO ADICIONAR ASSETS
-
-### Passo 1: Preparar os Arquivos
-
-1. **Crie as imagens** em qualquer editor (Aseprite, Photoshop, Piskel, etc)
-2. **Formato**: PNG com transparência (RGBA)
-3. **Resoluções**:
-   - Personagens: 40x40 pixels
-   - Inimigos: 32x32 pixels
-   - Projectil: 8x8 pixels
-   - Moeda: 12x12 pixels
-
-### Passo 2: Colocar os Arquivos na Pasta Correta
-
-```
-survivor-game/
-├── public/
-│   ├── index.html
-│   └── assets/          ← CRIE ESTA PASTA
-│       ├── players/     ← Personagens aqui
-│       ├── enemies/     ← Inimigos aqui
-│       └── projectiles/ ← Projectis aqui
-```
-
-### Passo 3: O Jogo Carrega Automaticamente!
-
-O `assetManager` carrega seus sprites automaticamente:
-
-```javascript
-// Procura por: public/assets/players/warrior.png
-// Se encontrar, usa
-// Se não encontrar, gera proceduralmente (cor sólida)
-```
+**Local**: `public/assets/hero.png`  
+**Tamanho**: 40x40 pixels  
+**Cor Padrão**: Dourado (#c9b037)  
+**Descrição**: O herói que você controla
 
 ---
 
-## 📦 LISTA COMPLETA DE ASSETS
+### 2️⃣ INIMIGOS (3 arquivos)
 
-### 1️⃣ PERSONAGENS (3 arquivos)
+#### Walker
+**Local**: `public/assets/walker.png`  
+**Tamanho**: 32x32 pixels  
+**Cor Padrão**: Verde (#52b788)  
+**HP**: 20 | ATK: 5 | SPD: 80 | GOLD: 10  
+**Comportamento**: Caminha em direção ao herói
 
-**Local**: `public/assets/players/`
+#### Shooter
+**Local**: `public/assets/shooter.png`  
+**Tamanho**: 32x32 pixels  
+**Cor Padrão**: Azul (#3498db)  
+**HP**: 15 | ATK: 8 | SPD: 100 | GOLD: 15  
+**Comportamento**: Caminha e atira a cada 2 segundos
 
-```
-├── warrior.png       (40x40) - Personagem Guerreiro
-├── mage.png          (40x40) - Personagem Mago
-└── assassin.png      (40x40) - Personagem Assassino
-```
-
-**Nome do arquivo DEVE ser exatamente como acima (lowercase)**
-
-| Personagem | Cor Padrão | Descrição |
-|-----------|-----------|-----------|
-| **warrior** | Dourado (#c9b037) | Alta vida, dano médio |
-| **mage** | Azul (#3498db) | Baixa vida, alto dano |
-| **assassin** | Vermelho (#e94560) | Velocidade máxima |
-
----
-
-### 2️⃣ INIMIGOS (6 arquivos)
-
-**Local**: `public/assets/enemies/`
-
-```
-├── goblin.png        (32x32) - Goblin
-├── zombie.png        (32x32) - Zombie
-├── skeleton.png      (32x32) - Skeleton
-├── wolf.png          (32x32) - Wolf
-├── goblin_archer.png (32x32) - Goblin Archer
-└── orc.png           (32x32) - Orc
-```
-
-**Nome do arquivo DEVE ser exatamente como acima (lowercase com underscores)**
-
-| Inimigo | Cor Padrão | HP | ATK | Descrição |
-|---------|-----------|----|----|-----------|
-| **goblin** | Verde (#52b788) | 20 | 5 | Fraco |
-| **zombie** | Marrom (#6b5b4a) | 30 | 0 | Lento |
-| **skeleton** | Branco (#f8f9fa) | 25 | 8 | Médio |
-| **wolf** | Marrom (#6f4e37) | 40 | 10 | Rápido |
-| **goblin_archer** | Verde (#52b788) | 28 | 12 | Médio |
-| **orc** | Verde Escuro (#2d6a4f) | 50 | 15 | Forte |
+#### Charger
+**Local**: `public/assets/charger.png`  
+**Tamanho**: 32x32 pixels  
+**Cor Padrão**: Vermelho (#e94560)  
+**HP**: 30 | ATK: 12 | SPD: 120 | GOLD: 20  
+**Comportamento**: Caminha e carrega em alta velocidade
 
 ---
 
-### 3️⃣ PROJECTIL (1 arquivo)
+### 3️⃣ BOSSES (3 arquivos)
 
-**Local**: `public/assets/projectiles/`
+#### Titan
+**Local**: `public/assets/titan.png`  
+**Tamanho**: 48x48 pixels  
+**Cor Padrão**: Marrom (#8b4513)  
+**HP**: 150 | ATK: 20 | SPD: 60 | GOLD: 100  
+**Onda**: 5  
+**Comportamento**: Ataca em área
 
-```
-└── projectile_basic.png (8x8) - Projectil padrão
-```
+#### Specter
+**Local**: `public/assets/specter.png`  
+**Tamanho**: 40x40 pixels  
+**Cor Padrão**: Roxo (#9d4edd)  
+**HP**: 100 | ATK: 15 | SPD: 140 | GOLD: 80  
+**Onda**: 10  
+**Comportamento**: Se teletransporta
 
-| Projectil | Cor Padrão | Descrição |
-|-----------|-----------|-----------|
-| **projectile_basic** | Amarelo (#ffff00) | Projectil do jogador |
-
----
-
-### 4️⃣ MOEDA (1 arquivo)
-
-**Local**: `public/assets/` (raiz de assets)
-
-```
-└── coin.png (12x12) - Moeda de ouro
-```
-
-| Item | Cor Padrão | Descrição |
-|------|-----------|-----------|
-| **coin** | Dourado (#fbbf24) | Moeda coletável |
-
----
-
-## 🎨 ESTRUTURA FINAL DE PASTAS
-
-```
-survivor-game/
-└── public/
-    ├── index.html
-    └── assets/
-        ├── players/
-        │   ├── warrior.png       (40x40)
-        │   ├── mage.png          (40x40)
-        │   └── assassin.png      (40x40)
-        ├── enemies/
-        │   ├── goblin.png        (32x32)
-        │   ├── zombie.png        (32x32)
-        │   ├── skeleton.png      (32x32)
-        │   ├── wolf.png          (32x32)
-        │   ├── goblin_archer.png (32x32)
-        │   └── orc.png           (32x32)
-        ├── projectiles/
-        │   └── projectile_basic.png (8x8)
-        └── coin.png              (12x12)
-```
+#### Infernal
+**Local**: `public/assets/infernal.png`  
+**Tamanho**: 52x52 pixels  
+**Cor Padrão**: Laranja (#ff6b35)  
+**HP**: 200 | ATK: 25 | SPD: 80 | GOLD: 150  
+**Onda**: 15  
+**Comportamento**: Invoca inimigos
 
 ---
 
-## 🔧 REFERÊNCIA DE CÓDIGO
+### 4️⃣ PROJECTIS (4 arquivos)
 
-### Como o jogo carrega os sprites:
+#### Basic
+**Local**: `public/assets/projectile_basic.png`  
+**Tamanho**: 8x8 pixels  
+**Cor Padrão**: Amarelo (#ffff00)  
+**Speed**: 300 | DMG: 10  
+**Tecla**: 1  
+**Comportamento**: Simples, rápido
 
-```javascript
-// Em index.html (assetManager):
+#### Piercing
+**Local**: `public/assets/projectile_piercing.png`  
+**Tamanho**: 10x10 pixels  
+**Cor Padrão**: Magenta (#ff00ff)  
+**Speed**: 250 | DMG: 12  
+**Tecla**: 2  
+**Comportamento**: Penetra inimigos
 
-// Personagens
-const key = assetManager.getPlayerTexture(scene, 'WARRIOR');
-// Procura: public/assets/players/warrior.png
-// Fallback: gera círculo dourado se não encontrar
+#### Explosive
+**Local**: `public/assets/projectile_explosive.png`  
+**Tamanho**: 12x12 pixels  
+**Cor Padrão**: Laranja (#ff6600)  
+**Speed**: 200 | DMG: 20  
+**Tecla**: 3  
+**Comportamento**: Explode ao impactar (raio 50px)
 
-// Inimigos
-const key = assetManager.getEnemyTexture(scene, 'goblin');
-// Procura: public/assets/enemies/goblin.png
-// Fallback: gera círculo verde se não encontrar
+#### Slow
+**Local**: `public/assets/projectile_slow.png`  
+**Tamanho**: 8x8 pixels  
+**Cor Padrão**: Ciano (#00ffff)  
+**Speed**: 280 | DMG: 5  
+**Tecla**: 4  
+**Comportamento**: Desacelera inimigos
 
-// Projectil
-const key = assetManager.getProjectileTexture(scene);
-// Procura: public/assets/projectiles/projectile_basic.png
-// Fallback: gera círculo amarelo se não encontrar
+---
 
-// Moeda
-const key = assetManager.getCoinTexture(scene);
-// Procura: public/assets/coin.png
-// Fallback: gera círculo dourado se não encontrar
+### 5️⃣ OBSTÁCULOS (4 arquivos)
+
+#### Rock
+**Local**: `public/assets/obstacle_rock.png`  
+**Tamanho**: 30x30 pixels  
+**Cor Padrão**: Marrom (#8b7355)  
+**Destrutível**: NÃO  
+**Comportamento**: Bloqueia movimento
+
+#### Tree
+**Local**: `public/assets/obstacle_tree.png`  
+**Tamanho**: 35x35 pixels  
+**Cor Padrão**: Verde Escuro (#2d5a3d)  
+**Destrutível**: NÃO  
+**Comportamento**: Bloqueia movimento
+
+#### Crystal
+**Local**: `public/assets/obstacle_crystal.png`  
+**Tamanho**: 25x25 pixels  
+**Cor Padrão**: Ciano (#00ffff)  
+**Destrutível**: SIM (10 HP)  
+**Gold ao Destruir**: 5  
+**Comportamento**: Pode ser destruído para ganhar ouro
+
+#### Lava Pool
+**Local**: `public/assets/obstacle_lava.png`  
+**Tamanho**: 40x40 pixels  
+**Cor Padrão**: Vermelho (#ff3300)  
+**Destrutível**: NÃO  
+**Dano**: 5 por toque  
+**Comportamento**: Causa dano ao aproximar
+
+---
+
+## 📁 ESTRUTURA DE PASTAS
+
+```
+survivor-replit/public/
+├── index.html
+└── assets/
+    ├── hero.png                    (40x40)
+    ├── walker.png                  (32x32)
+    ├── shooter.png                 (32x32)
+    ├── charger.png                 (32x32)
+    ├── titan.png                   (48x48)
+    ├── specter.png                 (40x40)
+    ├── infernal.png                (52x52)
+    ├── projectile_basic.png        (8x8)
+    ├── projectile_piercing.png     (10x10)
+    ├── projectile_explosive.png    (12x12)
+    ├── projectile_slow.png         (8x8)
+    ├── obstacle_rock.png           (30x30)
+    ├── obstacle_tree.png           (35x35)
+    ├── obstacle_crystal.png        (25x25)
+    └── obstacle_lava.png           (40x40)
 ```
 
 ---
 
-## ✅ CHECKLIST - ANTES DE PUBLICAR
+## 🎨 COMO ADICIONAR SEUS ASSETS
+
+### Passo 1: Criar a Pasta
+
+No Replit ou localmente:
+```bash
+public/assets/
+```
+
+### Passo 2: Criar as Imagens
+
+Use qualquer editor:
+- **Piskel App**: https://www.piskelapp.com/
+- **Aseprite**: https://www.aseprite.org/
+- **Krita**: https://krita.org/
+- **Paint.NET**: https://www.getpaint.net/
+
+**Requisitos**:
+- Formato: PNG com transparência (RGBA)
+- Resoluções exatas (veja acima)
+- Nomes em lowercase com underscores
+
+### Passo 3: Nomes EXATOS
 
 ```
-✓ Criou pasta public/assets/
-✓ Criou pasta public/assets/players/
-✓ Criou pasta public/assets/enemies/
-✓ Criou pasta public/assets/projectiles/
+✓ hero.png
+✓ walker.png
+✓ shooter.png
+✓ charger.png
+✓ titan.png
+✓ specter.png
+✓ infernal.png
+✓ projectile_basic.png
+✓ projectile_piercing.png
+✓ projectile_explosive.png
+✓ projectile_slow.png
+✓ obstacle_rock.png
+✓ obstacle_tree.png
+✓ obstacle_crystal.png
+✓ obstacle_lava.png
+```
 
-✓ warrior.png (40x40)
-✓ mage.png (40x40)
-✓ assassin.png (40x40)
+### Passo 4: Upload no Replit
 
-✓ goblin.png (32x32)
-✓ zombie.png (32x32)
-✓ skeleton.png (32x32)
-✓ wolf.png (32x32)
-✓ goblin_archer.png (32x32)
-✓ orc.png (32x32)
+1. No Replit, clique em `public/`
+2. Clique no "+" para criar pasta `assets`
+3. Faça upload dos PNGs ou arraste
+4. Recarregue o jogo (F5)
 
-✓ projectile_basic.png (8x8)
-✓ coin.png (12x12)
+**✅ Pronto! O jogo carrega automaticamente!**
 
-✓ Todos os nomes em LOWERCASE
-✓ Todos os nomes com underscores (não hífens)
-✓ Formato PNG com transparência (RGBA)
-✓ Resoluções corretas
+---
+
+## 🎨 PALETA DE CORES
+
+### Personagens
+```
+Hero:    #c9b037 (Dourado)
+```
+
+### Inimigos
+```
+Walker:  #52b788 (Verde)
+Shooter: #3498db (Azul)
+Charger: #e94560 (Vermelho)
+```
+
+### Bosses
+```
+Titan:     #8b4513 (Marrom)
+Specter:   #9d4edd (Roxo)
+Infernal:  #ff6b35 (Laranja)
+```
+
+### Projectis
+```
+Basic:      #ffff00 (Amarelo)
+Piercing:   #ff00ff (Magenta)
+Explosive:  #ff6600 (Laranja)
+Slow:       #00ffff (Ciano)
+```
+
+### Obstáculos
+```
+Rock:       #8b7355 (Marrom)
+Tree:       #2d5a3d (Verde Escuro)
+Crystal:    #00ffff (Ciano)
+Lava Pool:  #ff3300 (Vermelho)
 ```
 
 ---
 
-## 🎮 IMPORTANTE
+## 📊 RESUMO
+
+| Item | Arquivo | Tamanho | Cor |
+|------|---------|---------|-----|
+| **Hero** | hero.png | 40x40 | #c9b037 |
+| **Walker** | walker.png | 32x32 | #52b788 |
+| **Shooter** | shooter.png | 32x32 | #3498db |
+| **Charger** | charger.png | 32x32 | #e94560 |
+| **Titan** | titan.png | 48x48 | #8b4513 |
+| **Specter** | specter.png | 40x40 | #9d4edd |
+| **Infernal** | infernal.png | 52x52 | #ff6b35 |
+| **Projectile Basic** | projectile_basic.png | 8x8 | #ffff00 |
+| **Projectile Piercing** | projectile_piercing.png | 10x10 | #ff00ff |
+| **Projectile Explosive** | projectile_explosive.png | 12x12 | #ff6600 |
+| **Projectile Slow** | projectile_slow.png | 8x8 | #00ffff |
+| **Rock** | obstacle_rock.png | 30x30 | #8b7355 |
+| **Tree** | obstacle_tree.png | 35x35 | #2d5a3d |
+| **Crystal** | obstacle_crystal.png | 25x25 | #00ffff |
+| **Lava Pool** | obstacle_lava.png | 40x40 | #ff3300 |
+
+**Total**: 15 arquivos PNG
+
+---
+
+## ✅ CHECKLIST
+
+### Antes de Adicionar Assets
+
+- [ ] Criei pasta `public/assets/`
+- [ ] Tenho 15 imagens PNG
+- [ ] Todas têm transparência (RGBA)
+- [ ] Nomes estão em lowercase
+- [ ] Nomes usam underscores (não hífens)
+- [ ] Resoluções estão corretas
+
+### Depois de Adicionar Assets
+
+- [ ] Coloquei os PNGs em `public/assets/`
+- [ ] Nomes dos arquivos correspondem exatamente
+- [ ] Recarreguei o jogo (F5)
+- [ ] Os visuais aparecerem
+- [ ] O jogo continua funcionando
+
+---
+
+## 💡 DICAS
 
 ### Sem Assets = Funciona Perfeitamente!
 
-Se você NÃO colocar os arquivos de imagem, o jogo:
-- ✅ Funciona 100% normal
+Se você não adicionar os PNGs:
+- ✅ O jogo continua rodando
 - ✅ Gera cores sólidas no lugar dos sprites
 - ✅ É totalmente jogável
 
 Exemplo:
 ```
 Sem assets          Com assets
-Guerreiro = ●       Guerreiro = [imagem customizada]
+Herói = ●           Herói = [sua imagem]
 (círculo dourado)
 ```
 
-### O Jogo Nunca Trava!
+### Começar Simples
 
-Mesmo que os arquivos de imagem:
-- Estejam no lugar errado
-- Tenham nomes errados
-- Não existam
+1. Comece com **herói.png** apenas
+2. Teste no jogo
+3. Vá adicionando os outros gradually
+4. Não precisa adicionar tudo de uma vez
 
-O jogo **sempre funciona** com fallback procedural.
+### Se Algo Não Aparecer
 
----
-
-## 📚 DICAS DE DESIGN
-
-### Cores Recomendadas (já no código):
-
-```javascript
-// Se quiser manter a paleta de cores:
-
-Personagens:
-- WARRIOR:  #c9b037 (Dourado)
-- MAGE:     #3498db (Azul)
-- ASSASSIN: #e94560 (Vermelho)
-
-Inimigos:
-- GOBLIN: #52b788 (Verde)
-- ZOMBIE: #6b5b4a (Marrom escuro)
-- SKELETON: #f8f9fa (Branco)
-- WOLF: #6f4e37 (Marrom)
-- GOBLIN_ARCHER: #52b788 (Verde)
-- ORC: #2d6a4f (Verde escuro)
-
-Objetos:
-- PROJECTIL: #ffff00 (Amarelo)
-- MOEDA: #fbbf24 (Dourado)
-```
-
-### Estilos Recomendados:
-
-- **Guerreiro**: Humano/Knight com armadura
-- **Mago**: Mago/Wizzy com varinha/orbe
-- **Assassino**: Ninja/Rogue com adagas
-
-- **Goblin**: Verde, baixo, com orelhas
-- **Zombie**: Azulado/cinzento, lento
-- **Skeleton**: Branco/cinza, caveira
-- **Wolf**: Marrom, quadrúpede
-- **Goblin Archer**: Verde com arco
-- **Orc**: Verde escuro, robusto
+1. Verifique o nome do arquivo
+2. Confirme o tamanho em pixels
+3. Recarregue a página (F5)
+4. Abra o console (F12) procure por erros
+5. Se não encontrar o arquivo, gera proceduralmente (cor sólida)
 
 ---
 
-## 🌐 RECURSOS PARA CRIAR ASSETS
+## 🎨 RECURSOS PARA CRIAR ASSETS
 
-### Free Sprite Editors:
-- **Piskel App**: https://www.piskelapp.com/ (Online, pixel art)
+### Ferramentas Gratuitas
+
+- **Piskel**: https://www.piskelapp.com/ (Online, pixel art)
 - **Aseprite**: https://www.aseprite.org/ (Pago, melhor)
-- **Krita**: https://krita.org/ (Free, poderoso)
-- **Photoshop**: Pago
+- **Krita**: https://krita.org/ (Gratuito, poderoso)
+- **Paint.NET**: https://www.getpaint.net/ (Gratuito)
+- **GIMP**: https://www.gimp.org/ (Gratuito, complexo)
 
-### Free Asset Repositories:
+### Repositórios de Assets
+
 - **OpenGameArt**: https://opengameart.org/
 - **Itch.io**: https://itch.io/game-assets/free
 - **Freepik**: https://www.freepik.com/
-- **Unsplash**: https://unsplash.com/ (Fotos)
+- **Pixabay**: https://pixabay.com/
 
-### AI Image Generation:
+### IA para Gerar Imagens
+
+- **Stable Diffusion**: Gratuito
+- **Leonardo AI**: Gratuito com limite
 - **Midjourney**: Pago
 - **DALL-E**: Pago
-- **Stable Diffusion**: Free
-- **Leonardo AI**: Free com limite
 
 ---
 
-## 🚀 RESUMO FINAL
+## 🚀 PRÓXIMOS PASSOS
 
-### Você precisa de:
-1. **3 sprites de personagens** (40x40)
-2. **6 sprites de inimigos** (32x32)
-3. **1 sprite de projectil** (8x8)
-4. **1 sprite de moeda** (12x12)
-
-### Total: **11 arquivos PNG**
-
-### Pastas:
-```
-public/assets/players/
-public/assets/enemies/
-public/assets/projectiles/
-public/assets/
-```
-
-### Nomes (EXATOS):
-```
-warrior.png, mage.png, assassin.png
-goblin.png, zombie.png, skeleton.png, wolf.png, goblin_archer.png, orc.png
-projectile_basic.png
-coin.png
-```
-
-### Resultado:
-✅ Jogo com visual customizado  
-✅ Funciona perfeitamente  
-✅ Fallback automático se faltar assets  
+1. ✅ Crie 15 imagens PNG
+2. ✅ Coloque em `public/assets/`
+3. ✅ Recarregue o jogo (F5)
+4. ✅ Veja seus visuais funcionando!
 
 ---
 
-**Pronto! Você está 100% preparado para adicionar seus próprios visuais!** 🎨🎮
+**Versão**: 1.0.1  
+**Total de Assets**: 15 arquivos  
+**Tamanho Total**: ~100-200 KB (dependendo das imagens)  
+
+**Boa criatividade! 🎨🎮**
