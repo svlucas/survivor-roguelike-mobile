@@ -5,31 +5,26 @@
  */
 
 class Coin extends Phaser.Physics.Arcade.Sprite {
-    /**
-     * Constructor
-     * @param {Phaser.Scene} scene - Scene
-     * @param {number} x - X position
-     * @param {number} y - Y position
-     * @param {Object} config - Coin configuration
-     */
     constructor(scene, x, y, config = {}) {
-        // Get asset with fallback
-        const assetKey = assetManager.getAssetOrFallback(
-            scene,
-            'coin',
-            (s, key) => assetManager.generateCoinSprite(s, key)
-        );
+        // Create procedurally if no texture exists
+        if (!scene.textures.exists('coin')) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            graphics.fillStyle(0xdaa520, 1);
+            graphics.fillCircle(6, 6, 6);
+            graphics.fillStyle(0xffff00, 1);
+            graphics.fillCircle(4, 4, 2);
+            graphics.generateTexture('coin', 12, 12);
+            graphics.destroy();
+        }
 
-        super(scene, x, y, assetKey);
+        super(scene, x, y, 'coin');
 
-        // Add to scene
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
-        // Configuration
-        this.#goldValue = config.goldValue || 10;
-        this.#collectible = true;
-        this.#floatDuration = config.floatDuration || 30000; // 30 seconds before disappear
+        this.goldValue = config.goldValue || 10;
+        this.collectible = true;
+        this.floatDuration = config.floatDuration || 30000;
 
         // Physics
         this.setDisplaySize(12, 12);
@@ -37,7 +32,7 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
         this.setBounce(0.4);
         this.body.setDrag(0.99);
 
-        // Initial velocity (random direction)
+        // Initial velocity
         const angle = Phaser.Math.Between(0, 360);
         const speed = Phaser.Math.Between(50, 150);
         const vx = Math.cos(Phaser.Math.DegToRad(angle)) * speed;
@@ -48,30 +43,21 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
         this.setupAnimation();
 
         // Disappear timer
-        this.scene.time.delayedCall(this.#floatDuration, () => {
+        this.scene.time.delayedCall(this.floatDuration, () => {
             if (this.active) {
                 this.disappear();
             }
         });
 
-        logger.info(`Coin created at (${x}, ${y}) value=${this.#goldValue}`);
+        console.log(`Coin created at (${x}, ${y})`);
     }
 
-    // ========== PRIVATE FIELDS ==========
-
-    #goldValue;
-    #collectible;
-    #floatDuration;
-    #float AnimationInProgress;
-
-    // ========== SETUP ==========
-
     /**
-     * Setup floating animation
+     * Setup animation
      * @private
      */
     setupAnimation() {
-        // Float up and down slightly
+        // Float animation
         this.scene.tweens.add({
             targets: this,
             y: this.y - 10,
@@ -81,7 +67,7 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
             ease: 'Sine.inout'
         });
 
-        // Rotate
+        // Rotation
         this.scene.tweens.add({
             targets: this,
             rotation: Math.PI * 2,
@@ -90,21 +76,19 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
-    // ========== UPDATE ==========
-
     /**
-     * Update coin (called every frame)
+     * Update coin
      */
     update() {
         if (!this.active) {
             return;
         }
 
-        // Apply slight friction
+        // Apply friction
         this.body.velocity.x *= 0.98;
         this.body.velocity.y *= 0.98;
 
-        // Check if off-screen (despawn)
+        // Check if off-screen
         const { width, height } = this.scene.cameras.main;
         if (
             this.x < -100 || this.x > width + 100 ||
@@ -114,48 +98,33 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    // ========== COLLECTION ==========
-
     /**
      * Collect coin
-     * @param {Player} player - Player collecting coin
+     * @param {Player} player
      */
     collect(player) {
-        if (!this.#collectible) {
+        if (!this.collectible) {
             return;
         }
 
-        // Add gold to player
-        this.scene.gameState.currentGold += this.#goldValue;
+        // Add gold to game state
+        if (this.scene.gameState) {
+            this.scene.gameState.currentGold += this.goldValue;
+        }
 
         // Visual feedback
-        this.createCollectionEffect();
-
-        // Destroy
-        this.destroy();
-
-        logger.info(`Coin collected: +${this.#goldValue} gold`);
-    }
-
-    /**
-     * Create collection visual effect
-     * @private
-     */
-    createCollectionEffect() {
-        // Create floating text showing gold gained
         const text = this.scene.add.text(
             this.x,
             this.y,
-            `+${this.#goldValue}`,
+            `+${this.goldValue}`,
             {
                 fontSize: '12px',
                 fontFamily: 'Courier New',
                 fontStyle: 'bold',
-                fill: COLORS.GOLD
+                fill: '#daa520'
             }
         ).setOrigin(0.5);
 
-        // Float up and fade
         this.scene.tweens.add({
             targets: text,
             y: this.y - 30,
@@ -165,36 +134,16 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
             onComplete: () => text.destroy()
         });
 
-        // Particle effect
-        const graphics = this.scene.make.graphics({ x: 0, y: 0, add: false });
-        graphics.fillStyle(COLORS.GOLD, 1);
-        graphics.fillCircle(4, 4, 3);
-        graphics.generateTexture('coin_particle', 8, 8);
-        graphics.destroy();
+        this.destroy();
 
-        for (let i = 0; i < 5; i++) {
-            const angle = (i / 5) * Math.PI * 2;
-            const particle = this.scene.add.image(this.x, this.y, 'coin_particle');
-            const speed = 100;
-
-            this.scene.tweens.add({
-                targets: particle,
-                x: this.x + Math.cos(angle) * 50,
-                y: this.y + Math.sin(angle) * 50,
-                alpha: 0,
-                duration: 600,
-                ease: 'Power2.out',
-                onComplete: () => particle.destroy()
-            });
-        }
+        console.log(`Coin collected: +${this.goldValue} gold`);
     }
 
     /**
-     * Disappear after time
+     * Disappear
      * @private
      */
     disappear() {
-        // Fade out
         this.scene.tweens.add({
             targets: this,
             alpha: 0,
@@ -203,52 +152,12 @@ class Coin extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
-    // ========== GETTERS ==========
-
-    /**
-     * Get gold value
-     * @returns {number}
-     */
+    // Getters
     getGoldValue() {
-        return this.#goldValue;
+        return this.goldValue;
     }
 
-    /**
-     * Check if collectible
-     * @returns {boolean}
-     */
     isCollectible() {
-        return this.#collectible;
-    }
-
-    // ========== SETTERS ==========
-
-    /**
-     * Set gold value
-     * @param {number} value - Gold value
-     */
-    setGoldValue(value) {
-        this.#goldValue = Math.max(1, value);
-    }
-
-    /**
-     * Set collectible
-     * @param {boolean} collectible - Whether can be collected
-     */
-    setCollectible(collectible) {
-        this.#collectible = collectible;
-    }
-
-    // ========== CLEANUP ==========
-
-    /**
-     * Destroy coin
-     */
-    destroy() {
-        if (this.active) {
-            // Stop tweens
-            this.scene.tweens.killTweensOf(this);
-            super.destroy();
-        }
+        return this.collectible;
     }
 }

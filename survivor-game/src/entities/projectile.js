@@ -5,41 +5,30 @@
  */
 
 class Projectile extends Phaser.Physics.Arcade.Sprite {
-    /**
-     * Constructor
-     * @param {Phaser.Scene} scene - Scene
-     * @param {number} x - Starting X position
-     * @param {number} y - Starting Y position
-     * @param {number} targetX - Target X position
-     * @param {number} targetY - Target Y position
-     * @param {Object} config - Projectile configuration
-     */
     constructor(scene, x, y, targetX, targetY, config = {}) {
-        // Get asset with fallback
-        const assetKey = assetManager.getAssetOrFallback(
-            scene,
-            'projectile_basic',
-            (s, key) => assetManager.generateProjectileSprite(s, key)
-        );
+        // Create procedurally if no texture exists
+        if (!scene.textures.exists('projectile_basic')) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            graphics.fillStyle(0xffff00, 1);
+            graphics.fillCircle(4, 4, 4);
+            graphics.generateTexture('projectile_basic', 8, 8);
+            graphics.destroy();
+        }
 
-        super(scene, x, y, assetKey);
+        super(scene, x, y, 'projectile_basic');
 
-        // Add to scene
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
-        // Configuration
-        this.#damage = config.damage || 10;
-        this.#speed = config.speed || 1.33; // 2/3 of player speed
-        this.#owner = config.owner || 'player'; // 'player' or 'enemy'
-        this.#maxDistance = config.maxDistance || 2000;
-        this.#piercing = config.piercing || false;
+        this.damage = config.damage || 10;
+        this.speed = config.speed || 1.33;
+        this.owner = config.owner || 'player';
+        this.maxDistance = config.maxDistance || 2000;
+        this.piercing = config.piercing || false;
 
-        // State
-        this.#traveledDistance = 0;
-        this.#hasHit = false;
+        this.traveledDistance = 0;
+        this.hasHit = false;
 
-        // Setup physics
         this.setDisplaySize(8, 8);
         this.setCollideWorldBounds(false);
 
@@ -49,31 +38,18 @@ class Projectile extends Phaser.Physics.Arcade.Sprite {
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance > 0) {
-            const normalizedX = (dx / distance) * this.#speed * 300;
-            const normalizedY = (dy / distance) * this.#speed * 300;
+            const normalizedX = (dx / distance) * this.speed * 300;
+            const normalizedY = (dy / distance) * this.speed * 300;
             this.body.setVelocity(normalizedX, normalizedY);
 
-            // Rotate to face direction
             this.rotation = Math.atan2(dy, dx);
         }
 
-        logger.info(`Projectile created: ${this.#owner} damage=${this.#damage}`);
+        console.log(`Projectile created: ${this.owner}`);
     }
 
-    // ========== PRIVATE FIELDS ==========
-
-    #damage;
-    #speed;
-    #owner;
-    #maxDistance;
-    #piercing;
-    #traveledDistance;
-    #hasHit;
-
-    // ========== UPDATE ==========
-
     /**
-     * Update projectile (called every frame)
+     * Update projectile
      */
     update() {
         if (!this.active) {
@@ -85,12 +61,13 @@ class Projectile extends Phaser.Physics.Arcade.Sprite {
             const speed = Math.sqrt(
                 this.body.velocity.x ** 2 + this.body.velocity.y ** 2
             );
-            this.#traveledDistance += speed * (1 / 60); // Approximate per frame
+            this.traveledDistance += speed * (1 / 60);
         }
 
         // Check if exceeded max distance
-        if (this.#traveledDistance > this.#maxDistance) {
+        if (this.traveledDistance > this.maxDistance) {
             this.destroy();
+            return;
         }
 
         // Check if off-screen
@@ -103,124 +80,51 @@ class Projectile extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    // ========== COLLISION ==========
-
     /**
      * Handle hit on enemy
-     * @param {Enemy} enemy - Hit enemy
+     * @param {Enemy} enemy
      * @returns {boolean} Whether projectile should be destroyed
      */
     onHitEnemy(enemy) {
-        if (this.#hasHit && !this.#piercing) {
+        if (this.hasHit && !this.piercing) {
             return true;
         }
 
         // Apply damage
-        const isDead = enemy.takeDamage(this.#damage);
-
-        // Visual feedback
-        this.createHitEffect();
+        const isDead = enemy.takeDamage(this.damage);
 
         // Lifesteal (if player projectile)
-        if (this.#owner === 'player') {
+        if (this.owner === 'player' && this.scene.gameState && this.scene.gameState.player) {
             const player = this.scene.gameState.player;
-            const lifestealAmount = this.#damage * 0.1; // 10% lifesteal
+            const lifestealAmount = this.damage * 0.1;
             if (lifestealAmount > 0) {
                 player.heal(lifestealAmount);
             }
         }
 
-        this.#hasHit = true;
+        this.hasHit = true;
 
-        if (!this.#piercing) {
-            return true; // Destroy projectile
+        if (!this.piercing) {
+            return true;
         }
 
-        return false; // Keep projectile if piercing
+        return false;
     }
 
-    /**
-     * Create hit visual effect
-     * @private
-     */
-    createHitEffect() {
-        const graphics = this.scene.make.graphics({ x: 0, y: 0, add: false });
-        graphics.fillStyle(COLORS.ACCENT_GREEN, 0.8);
-        graphics.fillCircle(this.x, this.y, 12);
-
-        graphics.generateTexture('hit_effect', 24, 24);
-        graphics.destroy();
-
-        const effect = this.scene.add.image(this.x, this.y, 'hit_effect');
-        this.scene.tweens.add({
-            targets: effect,
-            scale: 0,
-            alpha: 0,
-            duration: 300,
-            onComplete: () => effect.destroy()
-        });
-    }
-
-    // ========== GETTERS ==========
-
-    /**
-     * Get damage
-     * @returns {number}
-     */
+    // Getters
     getDamage() {
-        return this.#damage;
+        return this.damage;
     }
 
-    /**
-     * Get owner
-     * @returns {string} 'player' or 'enemy'
-     */
     getOwner() {
-        return this.#owner;
+        return this.owner;
     }
 
-    /**
-     * Check if is player projectile
-     * @returns {boolean}
-     */
     isPlayerProjectile() {
-        return this.#owner === 'player';
+        return this.owner === 'player';
     }
 
-    /**
-     * Check if is enemy projectile
-     * @returns {boolean}
-     */
     isEnemyProjectile() {
-        return this.#owner === 'enemy';
-    }
-
-    // ========== SETTERS ==========
-
-    /**
-     * Set damage
-     * @param {number} damage - New damage
-     */
-    setDamage(damage) {
-        this.#damage = Math.max(1, damage);
-    }
-
-    /**
-     * Set piercing
-     * @param {boolean} piercing - Whether projectile pierces
-     */
-    setPiercing(piercing) {
-        this.#piercing = piercing;
-    }
-
-    // ========== CLEANUP ==========
-
-    /**
-     * Destroy projectile
-     */
-    destroy() {
-        if (this.active) {
-            super.destroy();
-        }
+        return this.owner === 'enemy';
     }
 }
