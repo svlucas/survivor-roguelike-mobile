@@ -24,102 +24,292 @@
         #game {
             width: 100%;
             max-width: 1024px;
-            height: auto;
-            background-color: #0a0a0a;
         }
 
         canvas {
+            display: block;
             max-width: 100%;
             height: auto;
-            display: block;
-        }
-
-        .loading {
-            text-align: center;
-            color: #4ade80;
-            padding: 50px;
-        }
-
-        .loading h1 {
-            font-size: 24px;
-            margin-bottom: 20px;
-        }
-
-        .loading-bar {
-            width: 300px;
-            height: 20px;
-            background-color: #333;
-            border: 2px solid #4ade80;
-            border-radius: 10px;
-            overflow: hidden;
-            margin: 0 auto 20px;
-        }
-
-        .loading-progress {
-            height: 100%;
-            background-color: #4ade80;
-            width: 100%;
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
         }
     </style>
 </head>
 <body>
-    <div id="game" class="loading">
-        <h1>SURVIVOR</h1>
-        <div class="loading-bar">
-            <div class="loading-progress"></div>
-        </div>
-        <p>Loading game assets...</p>
-    </div>
+    <div id="game"></div>
 
     <!-- Phaser Library -->
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.js"></script>
 
-    <!-- Configuration -->
-    <script src="../src/constants/gameConstants.js"></script>
-    <script src="../src/constants/enemyDefinitions.js"></script>
-    <script src="../src/constants/bossDefinitions.js"></script>
-    <script src="../src/constants/powerUpDefinitions.js"></script>
+    <!-- ===== CONFIGURAÇÕES ===== -->
+    <script>
+        // Event Bus Global
+        const eventBus = new Phaser.Events.EventEmitter();
 
-    <!-- Services (Singletons) -->
-    <script src="../src/services/storageManager.js"></script>
-    <script src="../src/services/gameConfigManager.js"></script>
-    <script src="../src/services/assetManager.js"></script>
-    <script src="../src/services/difficultyProgressionManager.js"></script>
-    <script src="../src/services/achievementManager.js"></script>
+        // Game Events
+        const GAME_EVENTS = {
+            PLAYER_DIED: 'player:died',
+            ENEMY_DIED: 'enemy:died',
+            UPGRADE_SELECTED: 'upgrade:selected',
+            ACHIEVEMENT_UNLOCKED: 'achievement:unlocked'
+        };
 
-    <!-- Localization -->
-    <script src="../src/localization/i18n.js"></script>
-    <script src="../src/localization/translations.js"></script>
-    <script src="../src/localization/sceneTranslations.js"></script>
+        // Logger
+        const logger = {
+            info: (msg) => console.log('ℹ️ ', msg),
+            warn: (msg) => console.warn('⚠️ ', msg),
+            error: (msg) => console.error('❌', msg)
+        };
 
-    <!-- Entities -->
-    <script src="../src/entities/baseEntity.js"></script>
-    <script src="../src/entities/player.js"></script>
-    <script src="../src/entities/projectile.js"></script>
-    <script src="../src/entities/coin.js"></script>
-    <script src="../src/entities/enemy.js"></script>
+        // Cores
+        const COLORS = {
+            BACKGROUND: 0x1a1a1a,
+            BACKGROUND_DARK: 0x0a0a0a,
+            TEXT_PRIMARY: 0xeaeaea,
+            TEXT_SECONDARY: 0x888888,
+            ACCENT_GREEN: 0x4ade80,
+            ACCENT_MAGENTA: 0xff006e,
+            ACCENT_CYAN: 0x00d4ff,
+            RED: 0xef4444,
+            GOLD: 0xfbbf24
+        };
 
-    <!-- Scenes -->
+        // Configuração do Jogo
+        const GAME_CONFIG = {
+            PLAYER_SIZE: 40,
+            WORLD_WIDTH: 512,
+            WORLD_HEIGHT: 512
+        };
+
+        // Personagens
+        const CHARACTER_STATS = {
+            WARRIOR: {
+                labelKey: 'character.warrior',
+                baseHealth: 100,
+                baseAttack: 10,
+                baseSpeed: 2.0,
+                color: 0xc9b037,
+                icon: '⚔️'
+            },
+            MAGE: {
+                labelKey: 'character.mage',
+                baseHealth: 60,
+                baseAttack: 15,
+                baseSpeed: 2.5,
+                color: 0x3498db,
+                icon: '🧙'
+            },
+            ASSASSIN: {
+                labelKey: 'character.assassin',
+                baseHealth: 75,
+                baseAttack: 18,
+                baseSpeed: 3.0,
+                color: 0xe94560,
+                icon: '🗡️'
+            }
+        };
+
+        // Inimigos
+        const ENEMY_DEFINITIONS = {
+            GOBLIN: { id: 'goblin', name: 'Goblin', baseHealth: 20, baseAttack: 5, baseSpeed: 1.0, color: 0x52b788, baseGold: 10, icon: '👹' },
+            ZOMBIE: { id: 'zombie', name: 'Zombie', baseHealth: 30, baseAttack: 0, baseSpeed: 0.8, color: 0x6b5b4a, baseGold: 15, icon: '🧟' },
+            SKELETON: { id: 'skeleton', name: 'Skeleton', baseHealth: 25, baseAttack: 8, baseSpeed: 1.1, color: 0xf8f9fa, baseGold: 12, icon: '☠️' },
+            WOLF: { id: 'wolf', name: 'Wolf', baseHealth: 40, baseAttack: 10, baseSpeed: 1.3, color: 0x6f4e37, baseGold: 20, icon: '🐺' },
+            GOBLIN_ARCHER: { id: 'goblin_archer', name: 'Goblin Archer', baseHealth: 28, baseAttack: 12, baseSpeed: 1.0, color: 0x52b788, baseGold: 18, icon: '🏹' },
+            ORC: { id: 'orc', name: 'Orc', baseHealth: 50, baseAttack: 15, baseSpeed: 0.9, color: 0x2d6a4f, baseGold: 25, icon: '👹' }
+        };
+
+        // Power-ups
+        const POWER_UPS = [
+            { id: 'health_restore', name: 'Health +20%', icon: '❤️', description: 'Restore 20% health' },
+            { id: 'damage_boost', name: 'Damage x1.5', icon: '⚡', description: 'Increase damage by 50%' },
+            { id: 'attack_speed', name: 'Attack Speed', icon: '🔥', description: 'Faster attacks' },
+            { id: 'collection_area', name: 'Collection Area', icon: '🎯', description: 'Larger pickup range' },
+            { id: 'projectile_rear', name: 'Rear Projectile', icon: '🔄', description: 'Fire backwards' },
+            { id: 'projectile_sides', name: 'Side Projectiles', icon: '↔️', description: 'Fire to sides' },
+            { id: 'secondary_attack', name: 'Double Attack', icon: '⚔️', description: 'Attack twice' },
+            { id: 'temporary_shield', name: 'Shield', icon: '🛡️', description: '10s protection' },
+            { id: 'revive', name: 'Extra Life', icon: '🔃', description: 'One extra life' }
+        ];
+    </script>
+
+    <!-- ===== SERVICES ===== -->
+    <script>
+        // Game Config Manager
+        const gameConfig = {
+            difficulty: 'HARD',
+            gameMode: 'waves',
+            mapSize: 'medium',
+            
+            getDifficulty: function() { return this.difficulty; },
+            getGameMode: function() { return this.gameMode; },
+            getMapSize: function() { return this.mapSize; },
+            setDifficulty: function(d) { this.difficulty = d; },
+            setGameMode: function(m) { this.gameMode = m; },
+            setMapSize: function(s) { this.mapSize = s; }
+        };
+
+        // Storage Manager
+        const storageManager = {
+            getLanguage: function() { return localStorage.getItem('language') || 'en'; },
+            setLanguage: function(lang) { localStorage.setItem('language', lang); },
+            
+            getTotalGold: function() { return parseInt(localStorage.getItem('total_gold') || '0'); },
+            addGold: function(amount) { 
+                const current = this.getTotalGold();
+                localStorage.setItem('total_gold', current + amount);
+            },
+            
+            getBestWave: function() { return parseInt(localStorage.getItem('best_wave') || '0'); },
+            setBestWave: function(wave) { 
+                const current = this.getBestWave();
+                if (wave > current) localStorage.setItem('best_wave', wave);
+            }
+        };
+    </script>
+
+    <!-- ===== ASSET MANAGER ===== -->
+    <script>
+        // Carrega sprites customizados se existirem, senão gera proceduralmente
+        const assetManager = {
+            getPlayerTexture: function(scene, character) {
+                const key = `player_${character.toLowerCase()}`;
+                if (scene.textures.exists(key)) {
+                    return key;
+                }
+                return this.generatePlayerSprite(scene, character);
+            },
+
+            generatePlayerSprite: function(scene, character) {
+                const charData = CHARACTER_STATS[character];
+                const key = `player_${character.toLowerCase()}`;
+                
+                if (scene.textures.exists(key)) return key;
+                
+                const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+                graphics.fillStyle(charData.color, 1);
+                graphics.fillCircle(20, 20, 18);
+                graphics.lineStyle(2, 0xffffff, 1);
+                graphics.strokeCircle(20, 20, 18);
+                graphics.generateTexture(key, 40, 40);
+                graphics.destroy();
+                
+                return key;
+            },
+
+            getEnemyTexture: function(scene, enemyId) {
+                const key = `enemy_${enemyId}`;
+                if (scene.textures.exists(key)) {
+                    return key;
+                }
+                return this.generateEnemySprite(scene, enemyId);
+            },
+
+            generateEnemySprite: function(scene, enemyId) {
+                const enemyDef = ENEMY_DEFINITIONS[enemyId];
+                if (!enemyDef) return null;
+                
+                const key = `enemy_${enemyId}`;
+                if (scene.textures.exists(key)) return key;
+                
+                const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+                graphics.fillStyle(enemyDef.color, 1);
+                graphics.fillCircle(16, 16, 14);
+                graphics.generateTexture(key, 32, 32);
+                graphics.destroy();
+                
+                return key;
+            },
+
+            getProjectileTexture: function(scene) {
+                const key = 'projectile_basic';
+                if (scene.textures.exists(key)) {
+                    return key;
+                }
+                
+                const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+                graphics.fillStyle(0xffff00, 1);
+                graphics.fillCircle(4, 4, 4);
+                graphics.generateTexture(key, 8, 8);
+                graphics.destroy();
+                
+                return key;
+            },
+
+            getCoinTexture: function(scene) {
+                const key = 'coin';
+                if (scene.textures.exists(key)) {
+                    return key;
+                }
+                
+                const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+                graphics.fillStyle(COLORS.GOLD, 1);
+                graphics.fillCircle(6, 6, 6);
+                graphics.fillStyle(0xffff00, 1);
+                graphics.fillCircle(4, 4, 2);
+                graphics.generateTexture(key, 12, 12);
+                graphics.destroy();
+                
+                return key;
+            }
+        };
+    </script>
+
+    <!-- ===== UTILS ===== -->
+    <script>
+        // Utility Functions
+        const getRandomPowerUps = (count) => {
+            const shuffled = [...POWER_UPS].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
+        };
+
+        const getRandomEnemy = () => {
+            const enemies = Object.keys(ENEMY_DEFINITIONS);
+            return enemies[Math.floor(Math.random() * enemies.length)];
+        };
+    </script>
+
+    <!-- ===== SCENES ===== -->
     <script src="../src/scenes/baseScene.js"></script>
     <script src="../src/scenes/menuScene.js"></script>
-    <script src="../src/scenes/settingsScene.js"></script>
     <script src="../src/scenes/gameStartScene.js"></script>
     <script src="../src/scenes/characterSelectScene.js"></script>
     <script src="../src/scenes/gameScene.js"></script>
     <script src="../src/scenes/upgradeScene.js"></script>
     <script src="../src/scenes/gameOverScene.js"></script>
-    <script src="../src/scenes/statsScene.js"></script>
-    <script src="../src/scenes/howToPlayScene.js"></script>
-    <script src="../src/scenes/creditsScene.js"></script>
-    <script src="../src/scenes/achievementsScene.js"></script>
 
-    <!-- Main App -->
-    <script src="../src/app.js"></script>
+    <!-- ===== APP ===== -->
+    <script>
+        const config = {
+            type: Phaser.AUTO,
+            width: 512,
+            height: 512,
+            scale: {
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH,
+                parent: 'game',
+                expandParent: true
+            },
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            scene: [
+                MenuScene,
+                GameStartScene,
+                CharacterSelectScene,
+                GameScene,
+                UpgradeScene,
+                GameOverScene
+            ],
+            backgroundColor: '#1a1a1a'
+        };
+
+        const game = new Phaser.Game(config);
+
+        console.log('🎮 SURVIVOR Game Started');
+        console.log('Version: 1.0.0');
+    </script>
 </body>
 </html>
