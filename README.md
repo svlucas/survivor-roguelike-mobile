@@ -1,79 +1,62 @@
-# 🎮 SURVIVOR - Roguelite Minimalista
+# Just Survive
 
-Um jogo roguelite ultra-simples mas com muitas funcionalidades!
+A top-down survivor roguelite built with Phaser 3.
 
-## 🚀 Começar
+## Play
 
+Open `index.html` in any modern browser — no build step required.
+
+### Run locally
 ```bash
-cd survivor-game
 python3 -m http.server 8000
+# then open http://localhost:8000
 ```
 
-Abra: `http://localhost:8000`
+## 🎯 How to Play
 
-## 🎯 Como Jogar
+- **WASD** or **Arrow keys** to move
+- Your hero **shoots automatically** toward the nearest enemy
+- Kill enemies to collect coins
+- Spend coins on **power-ups** as you progress
+- Reach waves 5, 10, 15, 20… to face bosses!
 
-- **WASD** ou **Setas** para mover
-- **1-4** para mudar tipo de projectil
-- Mate inimigos automaticamente
-- Colete ouro
-- Chegue à onda 5, 10 e 15 para enfrentar chefes!
+## 👾 Enemies
 
-## 👾 Inimigos
+| Enemy | Behaviour |
+|---|---|
+| **Walker** | Steadily walks toward you |
+| **Shooter** | Keeps distance and fires projectiles |
+| **Charger** | Charges at you in sudden bursts of speed |
 
-1. **Walker** (Verde) - Caminha em sua direção
-2. **Shooter** (Azul) - Atira projectis
-3. **Charger** (Vermelho) - Carrega você em alta velocidade
+## 🔥 Bosses
 
-## 🔥 Chefes
+| Boss | Wave | Ability |
+|---|---|---|
+| **Titan** | 5 | Radial projectile burst |
+| **Specter** | 10 | Scaling fan projectiles |
+| **Infernal** | 15 | Summons minions + rapid-fire attack |
 
-1. **Titan** (Onda 5) - Ataca em área
-2. **Specter** (Onda 10) - Se teletransporta
-3. **Infernal** (Onda 15) - Invoca inimigos
+## 🎮 Modes
 
-## 🎯 Projectis
+| Mode | Description |
+|---|---|
+| **Waves** | Clear each wave before the next begins |
+| **Timed** | Enemies spawn continuously — survive as long as you can |
 
-1. **Basic** (Amarelo) - Rápido e simples
-2. **Piercing** (Magenta) - Penetra inimigos
-3. **Explosive** (Laranja) - Explode ao impactar
-4. **Slow** (Ciano) - Desacelera inimigos
+## ⭐ Power-ups
 
-## 🗻 Obstáculos
+Collect coins to unlock upgrades. Each power-up offer shows 3 random choices — the one you pick won't appear again in the next offer.
 
-- **Pedra** - Não pode destruir
-- **Árvore** - Não pode destruir
-- **Cristal** - Pode destruir por ouro
-- **Lava** - Causa dano ao tocar
+| Power-up | Effect |
+|---|---|
+| ❤️ Heal | Restore 30 HP |
+| 💖 Max HP | +20 max HP and heal 10 |
+| ⚡ Speed | +20% movement speed |
+| 🔫 Fire Rate | −20% time between shots |
+| 💥 Damage | +30% projectile damage |
 
-## 🎨 Temas
+## Tech
 
-- **Forest** (Verde) - Padrão
-- **Cave** (Cinza) - Subterrâneo
-- **Lava** (Vermelho) - Vulcânico
-- **Ice** (Azul) - Congelado
-
-## 📁 Estrutura
-
-```
-survivor-game/
-├── public/
-│   ├── index.html      ← Lógica do jogo
-│   └── assets/         ← Seus visuais (opcional)
-├── src/
-│   └── constants/      ← Definições do jogo
-│       ├── game.js     ← Temas e mapas
-│       ├── hero.js     ← Stats do herói
-│       ├── enemies.js  ← Inimigos e chefes
-│       ├── projectiles.js
-│       └── obstacles.js
-└── README.md
-```
-
-## 🎨 Adicionar Visuais
-
-Veja `ASSETS_GUIDE.md`
-
----
-
-**Versão**: 1.0.1  
-**Estrutura de pastas mas sem classes!**
+- [Phaser 3.55](https://phaser.io/) — game engine
+- Pixel art sprites — fully procedural, no external assets
+- Single HTML file — zero dependencies, zero build tools

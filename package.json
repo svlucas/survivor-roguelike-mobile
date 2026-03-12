@@ -1,32 +1,13 @@
 {
-  "name": "survivor-roguelite",
+  "name": "just-survive",
   "version": "1.0.0",
-  "description": "A Vampire Survivors-style roguelite game built with Phaser 3",
-  "main": "public/index.html",
+  "description": "Just Survive — a Phaser 3 survivor roguelite",
   "scripts": {
-    "start": "python3 -m http.server 8000 --directory public",
-    "dev": "python3 -m http.server 8000",
-    "build": "echo 'Build process - customize as needed'",
-    "test": "echo 'Test script - customize as needed'"
+    "start": "python3 -m http.server 8000"
   },
-  "keywords": [
-    "phaser",
-    "game",
-    "roguelite",
-    "survivor",
-    "javascript",
-    "html5"
-  ],
-  "author": "Your Name",
+  "keywords": ["phaser", "game", "roguelite", "survivor", "javascript", "html5"],
+  "author": "",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/yourusername/survivor-game.git"
-  },
-  "bugs": {
-    "url": "https://github.com/yourusername/survivor-game/issues"
-  },
-  "homepage": "https://github.com/yourusername/survivor-game",
   "engines": {
     "node": ">=14.0.0"
   }
