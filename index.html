@@ -71,6 +71,7 @@
         <div class="boss-hp-track"><div class="boss-hp-fill" style="width:100%"></div></div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
     <script>
 // ============================================================
 // util/orientation.js
@@ -1271,12 +1272,14 @@ window.prerenderObstacle = prerenderObstacle;
             this.physics.add.overlap(gameState.hero.sprite, enemyGroup, (h, e) => {
                 const data = e.getData('data');
                 gameState.hero.health -= (data ? data.attack || 5 : 5);
+                achOnDamageTaken(gameState.hero.health);
                 e.destroy();
             });
             // Chefe toca herói → herói perde vida (chefe NÃO morre)
             this.physics.add.overlap(gameState.hero.sprite, bossGroup, (h, e) => {
                 const data = e.getData('data');
                 gameState.hero.health -= (data ? data.attack || 5 : 5);
+                achOnDamageTaken(gameState.hero.health);
             });
 
             // Projéteis do HERÓI acertam inimigos normais
@@ -1294,7 +1297,7 @@ window.prerenderObstacle = prerenderObstacle;
                 const bossData = e.getData('data');
                 if (!projData || !bossData) return;
                 bossData.health -= projData.damage;
-                if (bossData.health <= 0) { dropCoin(e); e.destroy(); }
+                if (bossData.health <= 0) { dropCoin(e); achOnBossKill(bossData.type); e.destroy(); }
                 p.destroy();
             });
 
@@ -1374,7 +1377,7 @@ window.prerenderObstacle = prerenderObstacle;
                 const dist = Phaser.Math.Distance.Between(p.x, p.y, gameState.hero.sprite.x, gameState.hero.sprite.y);
                 if (dist < 22) {
                     const projData = p.getData('data');
-                    if (projData) gameState.hero.health -= projData.damage;
+                    if (projData) { gameState.hero.health -= projData.damage; achOnDamageTaken(gameState.hero.health); }
                     p.destroy();
                 }
             });
@@ -1391,6 +1394,7 @@ window.prerenderObstacle = prerenderObstacle;
                     gameState.waveActive = false;
                     gameState.waveSpawning = true;
                     gameState.wave++;
+                    achOnWave(gameState.wave);
                     scene.time.delayedCall(1200, () => {
                         spawnWave();
                         gameState.waveActive = true;
@@ -1426,6 +1430,7 @@ window.prerenderObstacle = prerenderObstacle;
                     gameState.waveTimerCounter = 0;
                     gameState.wave++;
                     gameState.survived++;
+                    achOnWave(gameState.wave);
                     spawnWave();
                 }
                 if (appSettings.showHUD) {
@@ -1449,6 +1454,9 @@ window.prerenderObstacle = prerenderObstacle;
                 lastRun.powerups   = gameState.powerupsAssigned;
                 lastRun.mode       = gameConfig.mode;
                 lastRun.difficulty = gameConfig.difficulty;
+
+                achOnDeath(gameState.hero.gold);
+                achResetRun();
 
                 // Reset estado
                 gameState.hero.health = 100;
@@ -1884,6 +1892,177 @@ window.prerenderObstacle = prerenderObstacle;
         }
 
         // ============================================================
+        // src/game/achievements.js
+        // ============================================================
+
+        const ACHIEVEMENTS = [
+            // Survival
+            { id: 'wave_5',          icon: '🛡️',  name: 'Still Standing',   desc: 'Survive to wave 5'                          },
+            { id: 'wave_10',         icon: '⚔️',  name: 'Veteran',          desc: 'Survive to wave 10'                         },
+            { id: 'wave_20',         icon: '👑',  name: 'Immortal',         desc: 'Survive to wave 20'                         },
+            { id: 'wave_50',         icon: '🌙',  name: 'Relentless',       desc: 'Survive to wave 50'                         },
+            { id: 'wave_100',        icon: '🌌',  name: 'Legend',           desc: 'Survive to wave 100'                        },
+            // Bosses
+            { id: 'titan_slayer',    icon: '💀',  name: 'Titan Slayer',     desc: 'Defeat the Titan'                           },
+            { id: 'specter_slayer',  icon: '👻',  name: 'Specter Slayer',   desc: 'Defeat the Specter'                         },
+            { id: 'infernal_slayer', icon: '🔥',  name: 'Infernal Slayer',  desc: 'Defeat the Infernal'                        },
+            // Deaths
+            { id: 'first_dead',      icon: '💀',  name: 'First Blood',      desc: 'Die for the first time'                     },
+            { id: 'ten_dead',        icon: '🦴',  name: 'Ten Lives Lost',   desc: 'Die 10 times'                               },
+            { id: 'hundred_dead',    icon: '⚰️',  name: 'Graveyard',        desc: 'Die 100 times'                              },
+            { id: 'thousand_dead',   icon: '💫',  name: 'Eternal Loser',    desc: 'Die 1000 times'                             },
+            // Gold (per run)
+            { id: 'gold_500',        icon: '💰',  name: 'Treasure Hunter',  desc: 'Collect 500 gold in one run'                },
+            { id: 'gold_1000',       icon: '🏦',  name: 'Gold Rush',        desc: 'Collect 1000 gold in one run'               },
+            { id: 'greedy',          icon: '💎',  name: 'Greedy',           desc: 'Collect 10000 gold in one run'              },
+            // Gold (all time)
+            { id: 'game_greedy',     icon: '🌟',  name: 'Insatiable',       desc: 'Collect 100000 gold across all runs'        },
+            // Power-ups
+            { id: 'powerup_3',       icon: '⭐',  name: 'Power Trip',       desc: 'Pick 3 power-ups in one run'                },
+            { id: 'healthy',         icon: '🩹',  name: 'Healthy',          desc: 'Only HP power-ups in one run'               },
+            { id: 'pacifist',        icon: '☮️',  name: 'Pacifist',         desc: 'No damage or fire rate power-ups in a run'  },
+            // Skill
+            { id: 'no_damage_wave',  icon: '🌀',  name: 'Untouchable',      desc: 'Complete a wave without taking damage'      },
+            { id: 'close_call',      icon: '❤️',  name: 'Close Call',       desc: 'Survive with 10 HP or less'                 },
+            { id: 'speed_demon',     icon: '⚡',  name: 'Speed Demon',      desc: 'Pick Speed power-up 3 times in one run'     },
+        ];
+
+        // ── Persistência ──────────────────────────────────────────────
+        const ACH_KEY        = 'justsurvive_achievements';
+        const ACH_DEATHS_KEY = 'justsurvive_deaths';
+        const ACH_GOLD_KEY   = 'justsurvive_totalgold';
+
+        // Remove qualquer overlay DOM de conquistas (chamado em toda cena)
+        function achCleanDom() {
+            const o = document.getElementById('ach-overlay'); if (o) o.remove();
+            const c = document.getElementById('ach-confirm'); if (c) c.remove();
+        }
+
+        function achLoad() {
+            try { return JSON.parse(localStorage.getItem(ACH_KEY) || '{}'); } catch { return {}; }
+        }
+        function achSave(data) {
+            try { localStorage.setItem(ACH_KEY, JSON.stringify(data)); } catch {}
+        }
+        function achGetDeaths() {
+            try { return parseInt(localStorage.getItem(ACH_DEATHS_KEY) || '0'); } catch { return 0; }
+        }
+        function achAddDeath() {
+            const d = achGetDeaths() + 1;
+            try { localStorage.setItem(ACH_DEATHS_KEY, d); } catch {}
+            return d;
+        }
+        function achGetTotalGold() {
+            try { return parseInt(localStorage.getItem(ACH_GOLD_KEY) || '0'); } catch { return 0; }
+        }
+        function achAddGold(amount) {
+            const g = achGetTotalGold() + amount;
+            try { localStorage.setItem(ACH_GOLD_KEY, g); } catch {}
+            return g;
+        }
+
+        // ── Banner de notificação ─────────────────────────────────────
+        function showAchievementBanner(ach) {
+            const existing = document.getElementById('ach-banner');
+            if (existing) existing.remove();
+
+            const banner = document.createElement('div');
+            banner.id = 'ach-banner';
+            banner.innerHTML = `<span style="font-size:1.3em">${ach.icon}</span>&nbsp; <strong>Achievement Unlocked</strong><br><span style="color:#4ade80">${ach.name}</span>`;
+            Object.assign(banner.style, {
+                position: 'fixed', bottom: '70px', left: '50%', transform: 'translateX(-50%)',
+                background: 'rgba(10,20,10,0.95)', border: '1px solid #4ade80',
+                color: '#fff', padding: '10px 22px', borderRadius: '8px',
+                fontFamily: 'monospace', fontSize: '13px', textAlign: 'center',
+                zIndex: 9999, opacity: 0, transition: 'opacity 0.35s',
+                pointerEvents: 'none', lineHeight: '1.6'
+            });
+            document.body.appendChild(banner);
+            requestAnimationFrame(() => { banner.style.opacity = 1; });
+            setTimeout(() => {
+                banner.style.opacity = 0;
+                setTimeout(() => banner.remove(), 400);
+            }, 3200);
+        }
+
+        // ── Unlock ────────────────────────────────────────────────────
+        function achUnlock(id) {
+            const data = achLoad();
+            if (data[id]) return;   // já conquistado
+            data[id] = Date.now();
+            achSave(data);
+            const ach = ACHIEVEMENTS.find(a => a.id === id);
+            if (ach) showAchievementBanner(ach);
+        }
+
+        // ── Run state para conquistas ─────────────────────────────────
+        let achRun = {
+            waveNoDamage: true,     // reset a cada wave
+            damageThisWave: false,
+            speedCount: 0,
+            pickedDamageOrFireRate: false,
+            pickedOnlyHP: true,     // só HP powerups
+            pickedAnyPowerup: false,
+        };
+
+        function achResetRun() {
+            achRun = {
+                waveNoDamage: true, damageThisWave: false,
+                speedCount: 0, pickedDamageOrFireRate: false,
+                pickedOnlyHP: true, pickedAnyPowerup: false,
+            };
+        }
+
+        // ── Check helpers chamados pelo game ──────────────────────────
+        function achOnWave(wave) {
+            if (wave >= 5)   achUnlock('wave_5');
+            if (wave >= 10)  achUnlock('wave_10');
+            if (wave >= 20)  achUnlock('wave_20');
+            if (wave >= 50)  achUnlock('wave_50');
+            if (wave >= 100) achUnlock('wave_100');
+            // reset wave-no-damage
+            if (!achRun.damageThisWave) achUnlock('no_damage_wave');
+            achRun.damageThisWave = false;
+        }
+        function achOnBossKill(type) {
+            if (type === 'titan')    achUnlock('titan_slayer');
+            if (type === 'specter')  achUnlock('specter_slayer');
+            if (type === 'infernal') achUnlock('infernal_slayer');
+        }
+        function achOnDamageTaken(currentHP) {
+            achRun.damageThisWave = true;
+            if (currentHP <= 10 && currentHP > 0) achUnlock('close_call');
+        }
+        function achOnDeath(runGold) {
+            const deaths = achAddDeath();
+            achUnlock('first_dead');
+            if (deaths >= 10)   achUnlock('ten_dead');
+            if (deaths >= 100)  achUnlock('hundred_dead');
+            if (deaths >= 1000) achUnlock('thousand_dead');
+
+            // Gold lifetime
+            const total = achAddGold(runGold);
+            if (total >= 100000) achUnlock('game_greedy');
+
+            // Run gold
+            if (runGold >= 500)   achUnlock('gold_500');
+            if (runGold >= 1000)  achUnlock('gold_1000');
+            if (runGold >= 10000) achUnlock('greedy');
+
+            // Powerup run achievements
+            if (achRun.pickedAnyPowerup && achRun.pickedOnlyHP)          achUnlock('healthy');
+            if (achRun.pickedAnyPowerup && !achRun.pickedDamageOrFireRate) achUnlock('pacifist');
+            if (achRun.speedCount >= 3) achUnlock('speed_demon');
+        }
+        function achOnPowerup(id, count) {
+            achRun.pickedAnyPowerup = true;
+            if (id === 'damage' || id === 'atkspd') achRun.pickedDamageOrFireRate = true;
+            if (id !== 'hp' && id !== 'maxhp')      achRun.pickedOnlyHP = false;
+            if (id === 'speed') achRun.speedCount++;
+            if (count >= 3) achUnlock('powerup_3');
+        }
+
+        // ============================================================
         // src/game/powerups.js
         // ============================================================
         const POWERUP_POOL = [
@@ -1911,6 +2090,7 @@ window.prerenderObstacle = prerenderObstacle;
         const MenuScene = new Phaser.Scene('Menu');
 
         MenuScene.create = function() {
+            achCleanDom();
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x060d06);
@@ -2017,11 +2197,17 @@ window.prerenderObstacle = prerenderObstacle;
             sb.on('pointerout',  () => sb.setFillStyle(0x16a34a));
             sb.on('pointerup',   () => this.scene.start('Game'));
 
-            const cb = this.add.text(lx, H * 0.92, s.settings, { fontSize: fs(0.037), color: '#4ade80' })
+            const cb = this.add.text(lx, H * 0.85, s.settings, { fontSize: fs(0.037), color: '#4ade80' })
                 .setOrigin(0.5).setInteractive({ useHandCursor: true });
             cb.on('pointerover', () => cb.setStyle({ color: '#86efac' }));
             cb.on('pointerout',  () => cb.setStyle({ color: '#4ade80' }));
             cb.on('pointerup',   () => this.scene.start('Settings'));
+
+            const ab = this.add.text(lx, H * 0.94, '🏆 ' + (t().achievements || 'Achievements'), { fontSize: fs(0.037), color: '#fbbf24' })
+                .setOrigin(0.5).setInteractive({ useHandCursor: true });
+            ab.on('pointerover', () => ab.setStyle({ color: '#fde68a' }));
+            ab.on('pointerout',  () => ab.setStyle({ color: '#fbbf24' }));
+            ab.on('pointerup',   () => this.scene.start('Achievements'));
         };
 
         // ============================================================
@@ -2030,6 +2216,7 @@ window.prerenderObstacle = prerenderObstacle;
         const SettingsScene = new Phaser.Scene('Settings');
 
         SettingsScene.create = function() {
+            achCleanDom();
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x060d06);
@@ -2157,6 +2344,7 @@ window.prerenderObstacle = prerenderObstacle;
         const GameOverScene = new Phaser.Scene('GameOver');
 
         GameOverScene.create = function() {
+            achCleanDom();
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x050505);
@@ -2284,7 +2472,8 @@ window.prerenderObstacle = prerenderObstacle;
                 card.on('pointerup',   () => {
                     pu.apply();
                     gameState.powerupsAssigned++;
-                    lastChosenPowerupId = pu.id;  // exclui da próxima oferta
+                    lastChosenPowerupId = pu.id;
+                    achOnPowerup(pu.id, gameState.powerupsAssigned);
                     this.scene.stop('PowerUp');
                     this.scene.resume('Game');
                 });
@@ -2343,6 +2532,8 @@ window.prerenderObstacle = prerenderObstacle;
                 lastRun.survived   = gameState.survived;
                 lastRun.gold       = gameState.hero.gold;
                 lastRun.powerups   = gameState.powerupsAssigned;
+                achOnDeath(gameState.hero.gold);
+                achResetRun();
                 // Limpa grupos físicos
                 if (enemyGroup)           enemyGroup.clear(true, true);
                 if (bossGroup)            bossGroup.clear(true, true);
@@ -2379,13 +2570,195 @@ window.prerenderObstacle = prerenderObstacle;
             });
         };
 
+        // ============================================================
+        // src/scenes/AchievementsScene.js
+        // ============================================================
+        const AchievementsScene = new Phaser.Scene('Achievements');
+
+        AchievementsScene.create = function() {
+            achCleanDom();
+            const W = 768, H = 432;
+            this.add.rectangle(W/2, H/2, W, H, 0x060d06);
+
+            this.add.text(W/2, H * 0.08, '🏆  ACHIEVEMENTS', {
+                fontSize: fs(0.058), fontFamily: gf(), color: '#fbbf24',
+                stroke: '#000', strokeThickness: 3
+            }).setOrigin(0.5);
+
+            // ── DOM overlay para scroll ───────────────────────────────
+            // Usa requestAnimationFrame para garantir que o canvas já foi pintado
+            const self = this;
+            requestAnimationFrame(() => {
+                const canvas  = self.sys.game.canvas;
+                const rect    = canvas.getBoundingClientRect();
+                const scaleX  = rect.width  / W;
+                const scaleY  = rect.height / H;
+
+                // Scrollbar styling (uma vez)
+                if (!document.getElementById('ach-style')) {
+                    const style = document.createElement('style');
+                    style.id = 'ach-style';
+                    style.textContent = `
+                        #ach-overlay::-webkit-scrollbar { height: 6px; }
+                        #ach-overlay::-webkit-scrollbar-track { background: #0a140a; }
+                        #ach-overlay::-webkit-scrollbar-thumb { background: #2d5a2d; border-radius: 3px; }
+                    `;
+                    document.head.appendChild(style);
+                }
+
+                const overlay = document.createElement('div');
+                overlay.id = 'ach-overlay';
+                Object.assign(overlay.style, {
+                    position:       'fixed',
+                    left:           Math.round(rect.left + 2) + 'px',
+                    top:            Math.round(rect.top + 70 * scaleY) + 'px',
+                    width:          Math.round(rect.width - 4) + 'px',
+                    height:         Math.round(rect.height - 190 * scaleY) + 'px',
+                    overflowY:      'hidden',
+                    overflowX:      'auto',
+                    zIndex:         '100',
+                    display:        'flex',
+                    alignItems:     'center',
+                    boxSizing:      'border-box',
+                });
+
+                const unlocked = achLoad();
+                const earned   = ACHIEVEMENTS.filter(a => unlocked[a.id]);
+
+                if (earned.length === 0) {
+                    const msg = document.createElement('div');
+                    msg.style.cssText = `color:#445544;font-family:monospace;font-size:${Math.round(14*scaleY)}px;text-align:center;width:100%`;
+                    msg.innerHTML = 'No achievements yet.<br>Keep playing!';
+                    overlay.appendChild(msg);
+                } else {
+                    const colW     = Math.round(W * 0.28 * scaleX);
+                    const colGap   = Math.round(8  * scaleX);
+                    const rowGap   = Math.round(3  * scaleY);
+                    const fontSize = Math.round(15 * scaleY);
+                    const descSize = Math.round(12 * scaleY);
+                    const cols     = Math.ceil(earned.length / 3);
+                    const totalW   = cols * colW + (cols - 1) * colGap;
+                    const availW   = Math.round(rect.width);
+                    // Center first column; overflow scrolls rightward
+                    const padLeft  = totalW < availW ? Math.round((availW - totalW) / 2) : Math.round((availW - colW) / 2);
+
+                    overlay.style.paddingLeft  = padLeft + 'px';
+                    overlay.style.paddingRight = '8px';
+
+                    const grid = document.createElement('div');
+                    Object.assign(grid.style, {
+                        display:          'grid',
+                        gridTemplateRows: 'repeat(3, 1fr)',
+                        gridAutoFlow:     'column',
+                        gridAutoColumns:  colW + 'px',
+                        columnGap:        colGap + 'px',
+                        rowGap:           rowGap + 'px',
+                        height:           Math.round(rect.height - 198 * scaleY) + 'px',
+                        flexShrink:       '0',
+                    });
+
+                    earned.forEach(ach => {
+                        const card = document.createElement('div');
+                        Object.assign(card.style, {
+                            background:     '#0f1f0f',
+                            border:         '1px solid #2d5a2d',
+                            borderRadius:   '5px',
+                            padding:        `${Math.round(4*scaleY)}px ${Math.round(10*scaleX)}px`,
+                            boxSizing:      'border-box',
+                            display:        'flex',
+                            flexDirection:  'column',
+                            justifyContent: 'center',
+                            gap:            Math.round(2*scaleY) + 'px',
+                        });
+                        card.innerHTML = `
+                            <div style="color:#4ade80;font-family:monospace;font-size:${fontSize}px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ach.icon}&nbsp;${ach.name}</div>
+                            <div style="color:#668866;font-family:monospace;font-size:${descSize}px;line-height:1.3">${ach.desc}</div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                    overlay.appendChild(grid);
+                }
+                document.body.appendChild(overlay);
+            });
+
+            // ── Contador e botões na barra inferior ──────────────────
+            const unlocked2  = achLoad();
+            const earnedCount = ACHIEVEMENTS.filter(a => unlocked2[a.id]).length;
+            this.add.text(W/2, H * 0.936,
+                `${earnedCount} / ${ACHIEVEMENTS.length} unlocked`, {
+                fontSize: fs(0.032), color: '#445544'
+            }).setOrigin(0.5);
+
+            // Botão Back
+            const back = this.add.text(W * 0.05, H * 0.936, '← Back', {
+                fontSize: fs(0.036), color: '#4ade80'
+            }).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+            back.on('pointerover', () => back.setStyle({ color: '#86efac' }));
+            back.on('pointerout',  () => back.setStyle({ color: '#4ade80' }));
+            back.on('pointerup',   () => {
+                achCleanDom();
+                this.scene.start('Menu');
+            });
+
+            // Botão Reset
+            const resetBtn = this.add.text(W * 0.95, H * 0.936, '🗑 Reset', {
+                fontSize: fs(0.032), color: '#662222'
+            }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+            resetBtn.on('pointerover', () => resetBtn.setStyle({ color: '#cc4444' }));
+            resetBtn.on('pointerout',  () => resetBtn.setStyle({ color: '#662222' }));
+            resetBtn.on('pointerup',   () => {
+                achCleanDom();
+                // Confirmação via Phaser (sem DOM extra)
+                const canvas = this.sys.game.canvas;
+                const rect   = canvas.getBoundingClientRect();
+                const scaleX = rect.width / W;
+                const scaleY = rect.height / H;
+                const confirm = document.createElement('div');
+                confirm.id = 'ach-confirm';
+                Object.assign(confirm.style, {
+                    position:     'fixed',
+                    left:         Math.round(rect.left + W/2 * scaleX - 130) + 'px',
+                    top:          Math.round(rect.top  + H/2 * scaleY - 45)  + 'px',
+                    width:        '260px',
+                    background:   '#0a1a0a',
+                    border:       '2px solid #cc4444',
+                    borderRadius: '8px',
+                    padding:      '16px 20px',
+                    zIndex:       '200',
+                    fontFamily:   'monospace',
+                    textAlign:    'center',
+                });
+                confirm.innerHTML = `
+                    <div style="color:#fff;font-size:13px;margin-bottom:12px">Reset all achievements?<br><span style="color:#888;font-size:11px">This cannot be undone.</span></div>
+                    <div style="display:flex;gap:10px;justify-content:center">
+                        <button id="ach-confirm-yes" style="background:#991b1b;color:#fff;border:none;border-radius:5px;padding:7px 20px;cursor:pointer;font-family:monospace;font-size:12px">Yes, reset</button>
+                        <button id="ach-confirm-no"  style="background:#1a3a1a;color:#4ade80;border:1px solid #4ade80;border-radius:5px;padding:7px 20px;cursor:pointer;font-family:monospace;font-size:12px">Cancel</button>
+                    </div>
+                `;
+                document.body.appendChild(confirm);
+                document.getElementById('ach-confirm-no').onclick  = () => confirm.remove();
+                document.getElementById('ach-confirm-yes').onclick = () => {
+                    try {
+                        localStorage.removeItem(ACH_KEY);
+                        localStorage.removeItem(ACH_DEATHS_KEY);
+                        localStorage.removeItem(ACH_GOLD_KEY);
+                    } catch {}
+                    achCleanDom();
+                    this.scene.start('Achievements');
+                };
+            });
+
+            this.events.on('shutdown', () => achCleanDom());
+        };
+
+
         const config = {
             type: Phaser.AUTO,
             width: 768,
             height: 432,
             scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, parent: 'game' },
             physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false, overlapBias: 16, tileBias: 16 } },
-            scene: [MenuScene, GameScene, SettingsScene, GameOverScene, PowerUpScene, PauseScene],
+            scene: [MenuScene, GameScene, SettingsScene, GameOverScene, PowerUpScene, PauseScene, AchievementsScene],
             backgroundColor: '#0a0a0a',
             render: { pixelArt: false, antialias: true }
         };
