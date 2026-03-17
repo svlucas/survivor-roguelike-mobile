@@ -839,7 +839,7 @@ window.prerenderObstacle = prerenderObstacle;
         // src/config/app.js
         // ============================================================
         const appSettings = {
-            lang:       'pt',
+            lang:       'en',
             showHUD:    true,
             resolution: 'smooth',
             font:       'Audiowide'   // 'Press Start 2P' | 'Exo 2' | 'Audiowide' | 'Share Tech Mono'
@@ -914,7 +914,7 @@ window.prerenderObstacle = prerenderObstacle;
                 obstacles: 'OBSTACLES', none: 'None', few: 'Few', many: 'Many',
                 difficulty: 'DIFFICULTY', normal: 'Normal', hard: 'Hard', impossible: 'Impossible',
                 start: '▶  START GAME', settings: '⚙ Settings',
-                hint: 'WASD para mover',
+                hint: 'WASD to move',
                 settingsTitle: 'SETTINGS',
                 language: 'LANGUAGE', langPt: 'Português', langEn: 'English',
                 hud: 'SHOW HUD', hudOn: 'Visible', hudOff: 'Hidden',
@@ -1410,23 +1410,13 @@ window.prerenderObstacle = prerenderObstacle;
                 // ── Modo Tempo ───────────────────────────────
                 gameState.waveTimerCounter += this.game.loop.delta;
 
-                // Se não há inimigos, força nova onda em até 5s
-                if (enemyGroup.getLength() === 0 && bossGroup.getLength() === 0 && !gameState.idleTimerStarted) {
-                    gameState.idleTimerStarted = true;
-                    gameState.idleTimer = 5000;
-                }
-                if (gameState.idleTimerStarted) {
-                    gameState.idleTimer -= this.game.loop.delta;
-                    if (gameState.idleTimer <= 0) {
-                        gameState.idleTimerStarted = false;
-                        gameState.waveTimerCounter = gameState.waveInterval; // força disparo
-                    }
-                }
-                if (enemyGroup.getLength() > 0 || bossGroup.getLength() > 0) {
-                    gameState.idleTimerStarted = false; // reseta se há inimigos
+                // Se não há inimigos e a onda não está a spawnar, acelera para 3s
+                const noEnemies = enemyGroup.getLength() === 0 && bossGroup.getLength() === 0 && !gameState.waveSpawning;
+                if (noEnemies && gameState.waveTimerCounter < gameState.waveInterval - 3000) {
+                    gameState.waveTimerCounter = gameState.waveInterval - 3000;
                 }
 
-                if (gameState.waveTimerCounter >= gameState.waveInterval) {
+                if (gameState.waveTimerCounter >= gameState.waveInterval && !gameState.waveSpawning) {
                     gameState.waveTimerCounter = 0;
                     gameState.wave++;
                     gameState.survived++;
@@ -2403,7 +2393,7 @@ window.prerenderObstacle = prerenderObstacle;
                 const scoreText = lastRun.mode === 'fases'
                     ? s.shareWave + ' ' + lastRun.wave + ' • ' + lastRun.gold + ' ' + s.shareGold + ' • ' + lastRun.powerups + ' power-ups'
                     : lastRun.survived + ' ' + s.shareWaves + ' • ' + lastRun.gold + ' ' + s.shareGold + ' • ' + lastRun.powerups + ' power-ups';
-                const text = '🎮 JUST SURVIVE\n' + modeLabel + ' • ' + diffLabel + '\n' + scoreText + '\n' + s.shareChallenge;
+                const text = '🎮 JUST SURVIVE\n' + modeLabel + ' • ' + diffLabel + '\n' + scoreText + '\n' + s.shareChallenge + '\nhttps://svlucas.itch.io/just-survive';
                 const tryShare = async () => {
                     if (navigator.share) { try { await navigator.share({ title: 'Just Survive', text }); return; } catch(e) {} }
                     if (navigator.clipboard && navigator.clipboard.writeText) { try { await navigator.clipboard.writeText(text); showModal(text, true); return; } catch(e) {} }
@@ -2412,9 +2402,6 @@ window.prerenderObstacle = prerenderObstacle;
                 const showModal = (text, copied) => {
                     const div = document.createElement('div');
                     div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px';
-                    const lbl = document.createElement('p');
-                    lbl.textContent = copied ? s.modalCopied : s.modalCopy;
-                    lbl.style.cssText = 'color:' + (copied ? '#4ade80' : '#fbbf24') + ';font-family:Arial Black;font-size:14px;margin:0';
                     const box = document.createElement('textarea');
                     box.value = text;
                     box.readOnly = true;
@@ -2424,7 +2411,7 @@ window.prerenderObstacle = prerenderObstacle;
                     closeBtn.textContent = s.modalClose;
                     closeBtn.style.cssText = 'padding:8px 32px;background:#374151;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer';
                     closeBtn.onclick = () => document.body.removeChild(div);
-                    div.append(lbl, box, closeBtn);
+                    div.append(box, closeBtn);
                     document.body.appendChild(div);
                     setTimeout(() => { box.focus(); box.select(); }, 50);
                 };
