@@ -52,6 +52,41 @@
             #rotate-overlay { display: flex; }
             #game, #ui, #gold { display: none; }
         }
+        /* Joystick virtual */
+        #joystick-zone {
+            display: none;
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            width: 110px;
+            height: 110px;
+            z-index: 50;
+            touch-action: none;
+        }
+        #joystick-base {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: rgba(74, 222, 128, 0.12);
+            border: 2px solid rgba(74, 222, 128, 0.35);
+            position: relative;
+        }
+        #joystick-knob {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(74, 222, 128, 0.55);
+            border: 2px solid rgba(74, 222, 128, 0.9);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: transform 0.05s;
+        }
+        @media (pointer: coarse) {
+            #joystick-zone { display: block; }
+        }
     </style>
 </head>
 <body>
@@ -71,6 +106,13 @@
         <div class="boss-hp-track"><div class="boss-hp-fill" style="width:100%"></div></div>
     </div>
 
+    <!-- Joystick virtual (mobile only) -->
+    <div id="joystick-zone">
+        <div id="joystick-base">
+            <div id="joystick-knob"></div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
     <script>
 // ============================================================
@@ -81,6 +123,58 @@
         if (screen.orientation && screen.orientation.lock) {
             screen.orientation.lock('landscape').catch(() => {});
         }
+
+// ── Joystick virtual ────────────────────────────────────────
+// Expõe joystickDir para o GameScene injectar em keys[]
+window.joystickDir = { x: 0, y: 0 };
+
+(function() {
+    const zone  = document.getElementById('joystick-zone');
+    const base  = document.getElementById('joystick-base');
+    const knob  = document.getElementById('joystick-knob');
+    if (!zone) return;
+
+    const RADIUS = 33; // máximo de deslocamento do knob (px)
+    let active = false, startX = 0, startY = 0;
+
+    function updateKnob(cx, cy) {
+        const rect = base.getBoundingClientRect();
+        const bx   = rect.left + rect.width  / 2;
+        const by   = rect.top  + rect.height / 2;
+        let dx = cx - bx, dy = cy - by;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist > RADIUS) { dx *= RADIUS/dist; dy *= RADIUS/dist; }
+        knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        // Normaliza para -1..1 e aplica deadzone de 15%
+        const nx = dx / RADIUS, ny = dy / RADIUS;
+        const mag = Math.sqrt(nx*nx + ny*ny);
+        window.joystickDir = mag > 0.15 ? { x: nx, y: ny } : { x: 0, y: 0 };
+    }
+
+    function reset() {
+        active = false;
+        knob.style.transform = 'translate(-50%, -50%)';
+        window.joystickDir = { x: 0, y: 0 };
+    }
+
+    zone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        active = true;
+        const t = e.touches[0];
+        startX = t.clientX; startY = t.clientY;
+        updateKnob(t.clientX, t.clientY);
+    }, { passive: false });
+
+    zone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        if (!active) return;
+        const t = e.touches[0];
+        updateKnob(t.clientX, t.clientY);
+    }, { passive: false });
+
+    zone.addEventListener('touchend',    reset, { passive: true });
+    zone.addEventListener('touchcancel', reset, { passive: true });
+})();
 
 
 // ============================================================
@@ -880,7 +974,7 @@ window.prerenderObstacle = prerenderObstacle;
                 resolution: 'QUALIDADE', resHigh: 'Suavizado', resLow: 'Nítido',
                 font: 'FONTE',
                 credits: 'CRÉDITOS',
-                creditsText: 'Desenvolvimento\nSeu Nome Aqui\n\nMotor\nPhaser 3.55\n\nVersão\n1.0.0',
+                creditsText: 'Desenvolvimento\nsvlucas\n\nAssistência de IA\nClaude (Anthropic)\n\nMotor\nPhaser 3.55\n\nVersão\n1.0.0',
                 back: '← Voltar',
                 hp: 'HP', wave: 'Wave', enemies: 'Inimigos',
                 waves: 'Ondas', next: 'Próxima',
@@ -921,7 +1015,7 @@ window.prerenderObstacle = prerenderObstacle;
                 resolution: 'QUALITY', resHigh: 'Smooth', resLow: 'Sharp',
                 font: 'FONT',
                 credits: 'CREDITS',
-                creditsText: 'Development\nYour Name Here\n\nEngine\nPhaser 3.55\n\nVersion\n1.0.0',
+                creditsText: 'Development\nsvlucas\n\nAI Assistance\nClaude (Anthropic)\n\nEngine\nPhaser 3.55\n\nVersion\n1.0.0',
                 back: '← Back',
                 hp: 'HP', wave: 'Wave', enemies: 'Enemies',
                 waves: 'Waves', next: 'Next',
@@ -1358,6 +1452,12 @@ window.prerenderObstacle = prerenderObstacle;
             if (keys['S']) vy += spd;
             if (keys['A']) vx -= spd;
             if (keys['D']) vx += spd;
+            // Joystick virtual (mobile)
+            const joy = window.joystickDir || { x: 0, y: 0 };
+            if (joy.x !== 0 || joy.y !== 0) {
+                vx += joy.x * spd;
+                vy += joy.y * spd;
+            }
             gameState.hero.sprite.setVelocity(vx, vy);
 
             if (this.time.now > gameState.hero.lastAttack + (gameState.hero.attackSpeed || 500)) {
@@ -1387,6 +1487,8 @@ window.prerenderObstacle = prerenderObstacle;
             document.getElementById('ui').style.display      = hudDisplay;
             document.getElementById('gold').style.display    = hudDisplay;
             document.getElementById('pause-btn').style.display = hudDisplay;
+            const jz = document.getElementById('joystick-zone');
+            if (jz) jz.style.display = appSettings.showHUD ? '' : 'none';
 
             if (gameConfig.mode === 'fases') {
                 // ── Modo Fases ───────────────────────────────
@@ -2081,6 +2183,7 @@ window.prerenderObstacle = prerenderObstacle;
 
         MenuScene.create = function() {
             achCleanDom();
+            const _jz = document.getElementById('joystick-zone'); if (_jz) _jz.style.display = 'none';
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x060d06);
@@ -2207,6 +2310,7 @@ window.prerenderObstacle = prerenderObstacle;
 
         SettingsScene.create = function() {
             achCleanDom();
+            const _jz = document.getElementById('joystick-zone'); if (_jz) _jz.style.display = 'none';
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x060d06);
@@ -2303,19 +2407,35 @@ window.prerenderObstacle = prerenderObstacle;
                 fontBtns.push({ bg, opt });
             });
 
-            // Creditos
+            // Creditos — overlay centralizado na tela
             const cb = this.add.rectangle(rx, H * 0.63, rw, H * 0.11, 0x1a2a1a)
                 .setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0x4ade80);
             const creditsBtnTxt = this.add.text(rx, H * 0.63, s.credits, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() }).setOrigin(0.5);
             fontTexts.push(creditsBtnTxt);
 
-            let creditsVisible = false;
-            const credBox = this.add.rectangle(rx, H * 0.82, rw, H * 0.22, 0x0a0a0a).setStrokeStyle(1, 0x2d4a2d).setVisible(false).setDepth(5);
-            const credTxt = this.add.text(rx, H * 0.82, s.creditsText, {
-                fontSize: fs(0.044), color: '#668866', align: 'center', lineSpacing: 3
-            }).setOrigin(0.5).setVisible(false).setDepth(6);
-            fontTexts.push(credTxt);
-            cb.on('pointerup', () => { creditsVisible = !creditsVisible; credBox.setVisible(creditsVisible); credTxt.setVisible(creditsVisible); });
+            // Overlay de fundo
+            const credOverlay = this.add.rectangle(W/2, H/2, W, H, 0x000000, 0.82).setVisible(false).setDepth(10).setInteractive();
+            // Caixa central — altura quase total da tela
+            const credBox = this.add.rectangle(W/2, H/2, W * 0.52, H * 0.90, 0x0d1a0d, 1).setStrokeStyle(2, 0x4ade80).setVisible(false).setDepth(11);
+            // Título
+            const credTitle = this.add.text(W/2, H * 0.10, s.credits, {
+                fontSize: fs(0.050), fontFamily: gf(), color: '#fbbf24'
+            }).setOrigin(0.5).setVisible(false).setDepth(12);
+            // Conteúdo
+            const credTxt = this.add.text(W/2, H * 0.50, s.creditsText, {
+                fontSize: fs(0.038), color: '#86efac', align: 'center', lineSpacing: 6
+            }).setOrigin(0.5).setVisible(false).setDepth(12);
+            // Fechar
+            const credClose = this.add.text(W/2, H * 0.90, '× Close', {
+                fontSize: fs(0.036), color: '#4ade80'
+            }).setOrigin(0.5).setVisible(false).setDepth(12).setInteractive({ useHandCursor: true });
+            fontTexts.push(credTxt, credTitle, credClose);
+
+            const credItems = [credOverlay, credBox, credTitle, credTxt, credClose];
+            const showCreds = (v) => credItems.forEach(o => o.setVisible(v));
+            cb.on('pointerup',       () => showCreds(true));
+            credOverlay.on('pointerup', () => showCreds(false));
+            credClose.on('pointerup',   () => showCreds(false));
 
             // Voltar
             const back = this.add.text(rx, H * 0.88, s.back, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() })
@@ -2335,6 +2455,7 @@ window.prerenderObstacle = prerenderObstacle;
 
         GameOverScene.create = function() {
             achCleanDom();
+            const _jz = document.getElementById('joystick-zone'); if (_jz) _jz.style.display = 'none';
             const W = 768, H = 432;
             const s = t();
             this.add.rectangle(W/2, H/2, W, H, 0x050505);
