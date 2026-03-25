@@ -106,7 +106,12 @@
         <div class="boss-hp-track"><div class="boss-hp-fill" style="width:100%"></div></div>
     </div>
 
-    <!-- Joystick virtual (mobile only) -->
+    <!-- Modal de partilha (sempre presente, mostrado/escondido por JS) -->
+    <div id="share-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;flex-direction:column;justify-content:center;align-items:center;gap:14px">
+        <div id="share-preview" style="background:#0f1f0f;border:1px solid #2d5a2d;border-radius:8px;padding:14px 20px;color:#86efac;font-family:monospace;font-size:13px;line-height:1.7;text-align:center;white-space:pre;max-width:360px"></div>
+        <div id="share-btns" style="display:flex;flex-direction:row;gap:10px;justify-content:center"></div>
+        <button onclick="document.getElementById('share-modal').style.display='none'" style="background:transparent;color:#666;border:none;font-size:13px;cursor:pointer;font-family:monospace;margin-top:4px">× Close</button>
+    </div>
     <div id="joystick-zone">
         <div id="joystick-base">
             <div id="joystick-knob"></div>
@@ -127,6 +132,69 @@
 // ── Joystick virtual ────────────────────────────────────────
 // Expõe joystickDir para o GameScene injectar em keys[]
 window.joystickDir = { x: 0, y: 0 };
+
+// ── Share modal global — chamado pelo Phaser via pointerup ──
+function _showShareModal(text) {
+    const url  = 'https://svlucas.itch.io/just-survive';
+    const tenc = encodeURIComponent(text);
+    const uenc = encodeURIComponent(url);
+
+    document.getElementById('share-preview').textContent = text;
+
+    const SOCIALS = [
+        { bg:'#000',    svg:'<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.631L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>',    url:`https://twitter.com/intent/tweet?text=${tenc}` },
+        { bg:'#25d366', svg:'<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.28 7.039L.78 23.25l4.32-1.383A11.955 11.955 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/>',    url:`https://api.whatsapp.com/send?text=${tenc}` },
+        { bg:'#1877f2', svg:'<path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>',    url:`https://www.facebook.com/sharer/sharer.php?u=${uenc}` },
+        { bg:'#e1306c', svg:'<path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>', instagram:true },
+        { bg:'#2CA5E0', svg:'<path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>',    url:`https://t.me/share/url?url=${uenc}&text=${tenc}` },
+        { bg:'#374151', svg:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>', copy:true },
+    ];
+
+    const cont = document.getElementById('share-btns');
+    cont.innerHTML = '';
+    SOCIALS.forEach(soc => {
+        const fill  = soc.copy ? 'none' : 'white';
+        const xtra  = soc.copy ? ' stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' : '';
+        const b = document.createElement('button');
+        b.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="${fill}"${xtra}>${soc.svg}</svg>`;
+        b.style.cssText = `background:${soc.bg};border:none;border-radius:10px;width:46px;height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center`;
+        b.onclick = () => {
+            const copy = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px';
+                document.body.appendChild(ta); ta.focus(); ta.select();
+                try { document.execCommand('copy'); } catch(e) {}
+                document.body.removeChild(ta);
+            };
+            if (soc.copy) {
+                copy();
+                const orig = b.innerHTML;
+                b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+                setTimeout(() => b.innerHTML = orig, 2000);
+            } else if (soc.instagram) {
+                copy(); window.open('https://www.instagram.com/', '_blank');
+            } else {
+                window.open(soc.url, '_blank');
+            }
+        };
+        cont.appendChild(b);
+    });
+    document.getElementById('share-modal').style.display = 'flex';
+}
+
+window.openShareModal = function(text) {
+    // Usa a Web Share API nativa apenas em dispositivos móveis reais,
+    // onde o gesto do utilizador é garantido e a API funciona de forma fiável.
+    // Em desktop ou se a API falhar (AbortError, NotAllowedError, etc.),
+    // cai sempre para o modal customizado.
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (navigator.share && isMobile) {
+        navigator.share({ title: 'Just Survive', text })
+            .catch(() => _showShareModal(text)); // fallback se o utilizador cancelar ou a API rejeitar
+        return;
+    }
+    _showShareModal(text);
+};
 
 (function() {
     const zone  = document.getElementById('joystick-zone');
@@ -2028,6 +2096,8 @@ window.prerenderObstacle = prerenderObstacle;
         function achCleanDom() {
             const o = document.getElementById('ach-overlay'); if (o) o.remove();
             const c = document.getElementById('ach-confirm'); if (c) c.remove();
+            const b = document.getElementById('share-dom-btn'); if (b) b.remove();
+            const m = document.getElementById('share-modal'); if (m) m.style.display = 'none';
         }
 
         function achLoad() {
@@ -2449,6 +2519,7 @@ window.prerenderObstacle = prerenderObstacle;
         };
 
         // ============================================================
+        // ============================================================
         // src/scenes/GameOverScene.js
         // ============================================================
         const GameOverScene = new Phaser.Scene('GameOver');
@@ -2487,104 +2558,43 @@ window.prerenderObstacle = prerenderObstacle;
             const cardW = (divX - 32) / 3 - 6;
             const cardH = H * 0.32;
             const cardY = H * 0.68;
-            const cardStartX = 16 + cardW / 2;
-
             stats.forEach((stat, i) => {
-                const cx = cardStartX + i * (cardW + 6);
+                const cx = 16 + cardW/2 + i * (cardW + 6);
                 this.add.rectangle(cx, cardY, cardW, cardH, 0x111111).setStrokeStyle(1, 0x333333);
                 this.add.text(cx, cardY - cardH * 0.28, stat.icon, { fontSize: fs(0.051) }).setOrigin(0.5);
                 this.add.text(cx, cardY + cardH * 0.02, String(stat.value), { fontSize: fs(0.056), fontFamily: gf(), color: '#fff' }).setOrigin(0.5);
                 this.add.text(cx, cardY + cardH * 0.3, stat.label, { fontSize: fs(0.046), color: '#666', align: 'center', wordWrap: { width: cardW - 8 } }).setOrigin(0.5);
             });
 
-            const rx = divX + (W - divX) / 2;
-            const bw = (W - divX) * 0.72;
-            const bh = H * 0.13;
-            const btnStyle = { fontSize: fs(0.048), fontFamily: gf(), color: '#fff' };
+            const rx  = divX + (W - divX) / 2;
+            const bw  = (W - divX) * 0.72;
+            const bh  = H * 0.13;
+            const bst = { fontSize: fs(0.048), fontFamily: gf(), color: '#fff' };
 
-            const makeBtn = (y, color, hover, label, cb) => {
-                const btn = this.add.rectangle(rx, y, bw, bh, color).setInteractive({ useHandCursor: true });
-                this.add.text(rx, y, label, btnStyle).setOrigin(0.5);
-                btn.on('pointerover', () => btn.setFillStyle(hover));
-                btn.on('pointerout',  () => btn.setFillStyle(color));
-                btn.on('pointerup',   cb);
+            const makeBtn = (y, col, hov, lbl, cb) => {
+                const b = this.add.rectangle(rx, y, bw, bh, col).setInteractive({ useHandCursor: true });
+                this.add.text(rx, y, lbl, bst).setOrigin(0.5);
+                b.on('pointerover', () => b.setFillStyle(hov));
+                b.on('pointerout',  () => b.setFillStyle(col));
+                b.on('pointerup',   cb);
             };
 
+            // ── Share — botão DOM real ───────────────────────────────
+            // ── Share — Phaser button → chama função global ──────────
             makeBtn(H * 0.35, 0x1d4ed8, 0x2563eb, s.btnShare, () => {
-                const isPhases = lastRun.mode === 'fases';
-                const bossCount = Math.floor((isPhases ? lastRun.wave : lastRun.survived) / 5);
-                const bossLine  = bossCount > 0 ? `${bossCount} boss${bossCount > 1 ? 'es' : ''} defeated • ` : '';
-                const scoreLine = isPhases
-                    ? `${lastRun.wave} ${s.shareWaves} survived • ${diffLabel}`
-                    : `${lastRun.survived} ${s.shareWaves} survived • ${diffLabel}`;
-                const statsLine = `${bossLine}${lastRun.gold} ${s.shareGold} collected`;
-                const url  = 'https://svlucas.itch.io/just-survive';
-                const text = `⚔️ JUST SURVIVE\n${scoreLine}\n${statsLine}\n${s.shareChallenge}\n👉 ${url}`;
-                const textEncoded = encodeURIComponent(text);
-                const urlEncoded  = encodeURIComponent(url);
-
-                // Modal de partilha
-                const div = document.createElement('div');
-                div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px';
-
-                // Preview do texto
-                const preview = document.createElement('div');
-                preview.style.cssText = 'background:#0f1f0f;border:1px solid #2d5a2d;border-radius:8px;padding:14px 20px;color:#86efac;font-family:monospace;font-size:13px;line-height:1.7;text-align:center;white-space:pre;max-width:360px';
-                preview.textContent = text;
-                div.appendChild(preview);
-
-                // Botões sociais
-                const socials = [
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.631L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`, color: '#000',    hover: '#222',    url: `https://twitter.com/intent/tweet?text=${textEncoded}` },
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.28 7.039L.78 23.25l4.32-1.383A11.955 11.955 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.055 0-3.97-.553-5.617-1.512l-.401-.239-2.567.822.838-2.508-.262-.417A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>`, color: '#25d366', hover: '#1ebe57', url: `https://api.whatsapp.com/send?text=${textEncoded}` },
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>`, color: '#1877f2', hover: '#0d65da', url: `https://www.facebook.com/sharer/sharer.php?u=${urlEncoded}&quote=${textEncoded}` },
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>`, color: '#e1306c', hover: '#c62a5e', instagram: true },
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>`, color: '#2CA5E0', hover: '#1a8fc0', url: `https://t.me/share/url?url=${urlEncoded}&text=${textEncoded}` },
-                    { icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M16 1H8C4.686 1 2 3.686 2 7v10c0 3.314 2.686 6 6 6h8c3.314 0 6-2.686 6-6V7c0-3.314-2.686-6-6-6zm4 16c0 2.206-1.794 4-4 4H8c-2.206 0-4-1.794-4-4V7c0-2.206 1.794-4 4-4h8c2.206 0 4 1.794 4 4v10zM8 10h8v1.5H8V10zm0 3h8v1.5H8V13zm0 3h5v1.5H8V16z"/></svg>`, color: '#374151', hover: '#4b5563', copy: true },
-                ];
-
-                const btnRow = document.createElement('div');
-                btnRow.style.cssText = 'display:flex;flex-direction:row;gap:10px;justify-content:center';
-
-                socials.forEach(s => {
-                    const btn = document.createElement('button');
-                    btn.innerHTML = s.icon;
-                    btn.title = s.copy ? 'Copy text' : '';
-                    btn.style.cssText = `background:${s.color};border:none;border-radius:10px;width:46px;height:46px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s`;
-                    btn.onmouseover = () => btn.style.background = s.hover;
-                    btn.onmouseout  = () => btn.style.background = s.color;
-                    btn.onclick = () => {
-                        if (s.copy) {
-                            navigator.clipboard && navigator.clipboard.writeText(text).then(() => {
-                                btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M20 6L9 17l-5-5"/><path d="M20 6L9 17l-5-5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-                                setTimeout(() => btn.innerHTML = s.icon, 2000);
-                            });
-                        } else if (s.instagram) {
-                            navigator.clipboard && navigator.clipboard.writeText(text).then(() => {
-                                btn.style.background = '#a0275a';
-                                setTimeout(() => { btn.style.background = s.color; window.open('https://www.instagram.com/', '_blank'); }, 600);
-                            });
-                        } else {
-                            window.open(s.url, '_blank');
-                        }
-                    };
-                    btnRow.appendChild(btn);
-                });
-                div.appendChild(btnRow);
-
-                // Fechar
-                const closeBtn = document.createElement('button');
-                closeBtn.textContent = '× Close';
-                closeBtn.style.cssText = 'background:transparent;color:#666;border:none;font-size:13px;cursor:pointer;font-family:monospace;margin-top:4px';
-                closeBtn.onclick = () => document.body.removeChild(div);
-                div.appendChild(closeBtn);
-
-                document.body.appendChild(div);
+                const waves    = lastRun.mode === 'fases' ? lastRun.wave : lastRun.survived;
+                const bosses   = Math.floor(waves / 5);
+                const bossLine = bosses > 0 ? `${bosses} boss${bosses>1?'es':''} defeated • ` : '';
+                const url      = 'https://svlucas.itch.io/just-survive';
+                const text     = `⚔️ JUST SURVIVE\n${waves} ${s.shareWaves} survived • ${diffLabel}\n${bossLine}${lastRun.gold} ${s.shareGold} collected\n${s.shareChallenge}\n👉 ${url}`;
+                window.openShareModal(text);
             });
+
+            this.events.on('shutdown', () => achCleanDom());
+            this.events.on('destroy',  () => achCleanDom());
 
             makeBtn(H * 0.55, 0x16a34a, 0x22c55e, s.btnRetry, () => this.scene.start('Game'));
             makeBtn(H * 0.75, 0x374151, 0x4b5563, s.btnMenu,  () => this.scene.start('Menu'));
-
             this.add.text(rx, H * 0.94, 'v1.0', { fontSize: fs(0.026), color: '#1a1a1a' }).setOrigin(0.5);
         };
 
