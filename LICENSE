@@ -1,21 +1,40 @@
-MIT License
+# All Rights Reserved License
 
 Copyright (c) 2026 svlucas
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+All rights reserved.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## 1. Ownership
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This project, including all source code, assets, graphics, audio, and any other included materials (the "Software"), is the exclusive property of the copyright holder.
+
+## 2. Restrictions
+
+No part of this Software may be:
+
+* Copied, reproduced, or redistributed
+* Modified or used to create derivative works
+* Sold, sublicensed, or commercially exploited
+* Used in any other project (commercial or non-commercial)
+
+without explicit prior written permission from the copyright holder.
+
+## 3. Viewing and Access
+
+This Software may be publicly accessible (e.g., via GitHub or web platforms such as itch.io), but such access does NOT grant any rights to use, copy, or distribute the Software.
+
+## 4. Artificial Intelligence Assistance
+
+Parts of this Software may have been developed with the assistance of AI tools (including but not limited to Claude AI). All resulting code and content are claimed as original work by the copyright holder, who assumes full responsibility for the final implementation.
+
+## 5. No Warranty
+
+This Software is provided "as is", without warranty of any kind, express or implied. The author shall not be held liable for any damages arising from its use.
+
+## 6. Permissions
+
+For permissions or licensing inquiries, please open an issue in this repository on GitHub.
+
+---
+
+By accessing this repository or using this Software in any way, you agree to these terms.
