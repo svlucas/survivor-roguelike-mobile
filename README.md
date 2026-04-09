@@ -90,7 +90,7 @@ Collect coins to unlock upgrades. Each offer presents 3 random choices — the s
 ## 🤖 AI Assistance
 
 Parts of this project were developed with the assistance of AI tools (such as Claude AI).
-All code has been reviewed, modified, and integrated by the author.
+The code has been reviewed, modified, and integrated by the author.
 
 ---
 
