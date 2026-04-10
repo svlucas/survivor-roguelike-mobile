@@ -1,4 +1,20 @@
 <!DOCTYPE html>
+<!--
+    Just Survive
+    Copyright (C) 2024  svlucas
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -62,6 +78,7 @@
             height: 110px;
             z-index: 50;
             touch-action: none;
+            transition: left 0.2s, right 0.2s;
         }
         #joystick-base {
             width: 110px;
@@ -1001,10 +1018,11 @@ window.prerenderObstacle = prerenderObstacle;
         // src/config/app.js
         // ============================================================
         const appSettings = {
-            lang:       'en',
-            showHUD:    true,
-            resolution: 'smooth',
-            font:       'Audiowide'   // 'Press Start 2P' | 'Exo 2' | 'Audiowide' | 'Share Tech Mono'
+            lang:         'en',
+            showHUD:      true,
+            resolution:   'smooth',
+            font:         'Audiowide',  // 'Press Start 2P' | 'Exo 2' | 'Audiowide' | 'Share Tech Mono'
+            joystickSide: 'left'        // 'left' | 'right'
         };
 
         // Retorna a fonte ativa
@@ -1013,6 +1031,19 @@ window.prerenderObstacle = prerenderObstacle;
         // Propaga a fonte escolhida para o HUD HTML
         const applyFont = () => {
             document.documentElement.style.setProperty('--game-font', gf());
+        };
+
+        // Aplica o lado do joystick (esquerda / direita)
+        const applyJoystickSide = () => {
+            const jz = document.getElementById('joystick-zone');
+            if (!jz) return;
+            if (appSettings.joystickSide === 'right') {
+                jz.style.left  = 'auto';
+                jz.style.right = '18px';
+            } else {
+                jz.style.right = 'auto';
+                jz.style.left  = '18px';
+            }
         };
 
         // Atualiza textos HTML com a língua atual
@@ -1041,8 +1072,9 @@ window.prerenderObstacle = prerenderObstacle;
                 hud: 'EXIBIR HUD', hudOn: 'Visível', hudOff: 'Oculto',
                 resolution: 'QUALIDADE', resHigh: 'Suavizado', resLow: 'Nítido',
                 font: 'FONTE',
+                joystickSideLabel: 'CONTROLE', joystickLeft: '◀ Esquerda', joystickRight: 'Direita ▶',
                 credits: 'CRÉDITOS',
-                creditsText: 'Desenvolvimento\nsvlucas\n\nAssistência de IA\nClaude (Anthropic)\n\nMotor\nPhaser 3.55\n\nVersão\n1.0.0',
+                creditsText: 'Desenvolvimento\nsvlucas\n\nAssistência de IA\nClaude (Anthropic)\n\nMotor\nPhaser 3.55\n\nLicença\nGNU GPL-3.0\n\nVersão\n1.0.0',
                 back: '← Voltar',
                 hp: 'HP', wave: 'Wave', enemies: 'Inimigos',
                 waves: 'Ondas', next: 'Próxima',
@@ -1082,8 +1114,9 @@ window.prerenderObstacle = prerenderObstacle;
                 hud: 'SHOW HUD', hudOn: 'Visible', hudOff: 'Hidden',
                 resolution: 'QUALITY', resHigh: 'Smooth', resLow: 'Sharp',
                 font: 'FONT',
+                joystickSideLabel: 'JOYSTICK', joystickLeft: '◀ Left', joystickRight: 'Right ▶',
                 credits: 'CREDITS',
-                creditsText: 'Development\nsvlucas\n\nAI Assistance\nClaude (Anthropic)\n\nEngine\nPhaser 3.55\n\nVersion\n1.0.0',
+                creditsText: 'Development\nsvlucas\n\nAI Assistance\nClaude (Anthropic)\n\nEngine\nPhaser 3.55\n\nLicense\nGNU GPL-3.0\n\nVersion\n1.0.0',
                 back: '← Back',
                 hp: 'HP', wave: 'Wave', enemies: 'Enemies',
                 waves: 'Waves', next: 'Next',
@@ -1557,6 +1590,7 @@ window.prerenderObstacle = prerenderObstacle;
             document.getElementById('pause-btn').style.display = hudDisplay;
             const jz = document.getElementById('joystick-zone');
             if (jz) jz.style.display = appSettings.showHUD ? '' : 'none';
+            if (jz && appSettings.showHUD) applyJoystickSide();
 
             if (gameConfig.mode === 'fases') {
                 // ── Modo Fases ───────────────────────────────
@@ -2414,6 +2448,7 @@ window.prerenderObstacle = prerenderObstacle;
                             game.textures.each(tex => tex.setFilter(filter));
                         }
                         if (settingKey === 'lang') updateHtmlI18n();
+                        if (settingKey === 'joystickSide') applyJoystickSide();
                     });
                     return { bg, opt };
                 });
@@ -2421,9 +2456,9 @@ window.prerenderObstacle = prerenderObstacle;
             };
 
             const groups = {
-                lang:       makeGroup(s.language,   [{ label: s.langPt, value: 'pt', color: 0x1d4ed8 }, { label: s.langEn, value: 'en', color: 0x7c3aed }], 'lang', 0),
-                showHUD:    makeGroup(s.hud,         [{ label: s.hudOn,  value: true,  color: 0x15803d }, { label: s.hudOff, value: false, color: 0x6b2020 }], 'showHUD', 1),
-                resolution: makeGroup(s.resolution,  [{ label: s.resHigh, value: 'smooth', color: 0x1d4ed8 }, { label: s.resLow, value: 'sharp', color: 0x374151 }], 'resolution', 2)
+                lang:         makeGroup(s.language,          [{ label: s.langPt,       value: 'pt',    color: 0x1d4ed8 }, { label: s.langEn,        value: 'en',     color: 0x7c3aed }], 'lang',         0),
+                showHUD:      makeGroup(s.hud,               [{ label: s.hudOn,         value: true,    color: 0x15803d }, { label: s.hudOff,        value: false,    color: 0x6b2020 }], 'showHUD',      1),
+                resolution:   makeGroup(s.resolution,        [{ label: s.resHigh,       value: 'smooth',color: 0x1d4ed8 }, { label: s.resLow,        value: 'sharp',  color: 0x374151 }], 'resolution',   2)
             };
 
             [1, 2].forEach(i => this.add.rectangle(lx, i * rowH, lw * 0.9, 1, 0x0d1f0d));
@@ -2477,10 +2512,47 @@ window.prerenderObstacle = prerenderObstacle;
                 fontBtns.push({ bg, opt });
             });
 
+            // ── Controlo de lado do joystick (mobile) ────────────────
+            const joyLabel = this.add.text(rx, H * 0.535, s.joystickSideLabel, {
+                fontSize: fs(0.040), color: '#4ade80', letterSpacing: 3, fontFamily: gf()
+            }).setOrigin(0.5);
+            fontTexts.push(joyLabel);
+
+            const joyOptions = [
+                { label: s.joystickLeft,  value: 'left',  color: 0x155e75 },
+                { label: s.joystickRight, value: 'right', color: 0x155e75 }
+            ];
+            const joyBtns = [];
+            const jbw = rw / 2 - 4, jbh = H * 0.11;
+            joyOptions.forEach((opt, i) => {
+                const bx = (rx - rw / 2 + jbw / 2) + i * (jbw + 8);
+                const by = H * 0.615;
+                const bg = this.add.rectangle(bx, by, jbw, jbh, opt.color).setInteractive({ useHandCursor: true });
+                const txt = this.add.text(bx, by, opt.label, {
+                    fontSize: fs(0.042), fontFamily: gf(), color: '#fff', align: 'center', wordWrap: { width: jbw - 8 }
+                }).setOrigin(0.5);
+                fontTexts.push(txt);
+                bg.on('pointerup', () => {
+                    appSettings.joystickSide = opt.value;
+                    applyJoystickSide();
+                    refreshJoy();
+                });
+                joyBtns.push({ bg, opt });
+            });
+
+            const refreshJoy = () => {
+                joyBtns.forEach(({ bg, opt }) => {
+                    const sel = appSettings.joystickSide === opt.value;
+                    bg.setFillStyle(opt.color, sel ? 1 : 0.28);
+                    bg.setStrokeStyle(sel ? 2 : 0, 0x4ade80);
+                });
+            };
+            refreshJoy();
+
             // Creditos — overlay centralizado na tela
-            const cb = this.add.rectangle(rx, H * 0.63, rw, H * 0.11, 0x1a2a1a)
+            const cb = this.add.rectangle(rx, H * 0.80, rw, H * 0.11, 0x1a2a1a)
                 .setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0x4ade80);
-            const creditsBtnTxt = this.add.text(rx, H * 0.63, s.credits, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() }).setOrigin(0.5);
+            const creditsBtnTxt = this.add.text(rx, H * 0.80, s.credits, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() }).setOrigin(0.5);
             fontTexts.push(creditsBtnTxt);
 
             // Overlay de fundo
@@ -2508,7 +2580,7 @@ window.prerenderObstacle = prerenderObstacle;
             credClose.on('pointerup',   () => showCreds(false));
 
             // Voltar
-            const back = this.add.text(rx, H * 0.88, s.back, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() })
+            const back = this.add.text(rx, H * 0.94, s.back, { fontSize: fs(0.044), color: '#4ade80', fontFamily: gf() })
                 .setOrigin(0.5).setInteractive({ useHandCursor: true });
             fontTexts.push(back);
             back.on('pointerover', () => back.setStyle({ color: '#86efac' }));

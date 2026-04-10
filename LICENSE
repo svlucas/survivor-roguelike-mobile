@@ -1,40 +1,82 @@
-# All Rights Reserved License
+GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
 
-Copyright (c) 2026 svlucas
+Copyright (C) 2026 svlucas
 
-All rights reserved.
-
-## 1. Ownership
-
-This project, including all source code, assets, graphics, audio, and any other included materials (the "Software"), is the exclusive property of the copyright holder.
-
-## 2. Restrictions
-
-No part of this Software may be:
-
-* Copied, reproduced, or redistributed
-* Modified or used to create derivative works
-* Sold, sublicensed, or commercially exploited
-* Used in any other project (commercial or non-commercial)
-
-without explicit prior written permission from the copyright holder.
-
-## 3. Viewing and Access
-
-This Software may be publicly accessible (e.g., via GitHub or web platforms such as itch.io), but such access does NOT grant any rights to use, copy, or distribute the Software.
-
-## 4. Artificial Intelligence Assistance
-
-Parts of this Software may have been developed with the assistance of AI tools (including but not limited to Claude AI). All resulting code and content are claimed as original work by the copyright holder, who assumes full responsibility for the final implementation.
-
-## 5. No Warranty
-
-This Software is provided "as is", without warranty of any kind, express or implied. The author shall not be held liable for any damages arising from its use.
-
-## 6. Permissions
-
-For permissions or licensing inquiries, please open an issue in this repository on GitHub.
+Everyone is permitted to copy and distribute verbatim copies
+of this license document, but changing it is not allowed.
 
 ---
 
-By accessing this repository or using this Software in any way, you agree to these terms.
+## Preamble
+
+The GNU General Public License is a free, copyleft license for
+software and other kinds of works.
+
+The licenses for most software are designed to take away your
+freedom to share and change the works. By contrast, the GNU GPL
+is intended to guarantee your freedom to share and change all
+versions of a program--to make sure it remains free software
+for all its users.
+
+---
+
+## Terms and Conditions
+
+0. Definitions.
+
+"This License" refers to version 3 of the GNU General Public License.
+
+"The Program" refers to any copyrightable work licensed under this License.
+
+---
+
+1. Source Code.
+
+The source code for a work means the preferred form of the work
+for making modifications.
+
+---
+
+2. Basic Permissions.
+
+All rights granted under this License are granted for the term of copyright
+on the Program, and are irrevocable provided the stated conditions are met.
+
+You may run, study, share, and modify the Program.
+
+---
+
+3. Protecting Users' Legal Rights From Anti-Circumvention Law.
+
+No covered work shall be deemed part of an effective technological
+measure under any applicable law.
+
+---
+
+4. Conveying Verbatim Copies.
+
+You may convey verbatim copies of the Program's source code as you receive it,
+in any medium, provided that you conspicuously and appropriately publish
+on each copy an appropriate copyright notice.
+
+---
+
+5. Conveying Modified Source Versions.
+
+You may convey a work based on the Program, or the modifications to produce it,
+under the terms of section 4, provided that you also meet all of these conditions:
+
+* The work must carry prominent notices stating that you modified it
+* The work must be licensed as a whole under this License
+
+---
+
+6. No Warranty.
+
+THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW.
+
+---
+
+For full license text, see:
+https://www.gnu.org/licenses/gpl-3.0.html
