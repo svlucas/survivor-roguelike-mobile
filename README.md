@@ -2,14 +2,7 @@
 
 A top-down survivor roguelite built with Phaser 3.
 
-## ⚠️ License Notice
-
-This project is proprietary and **All Rights Reserved**.
-
-You may view the source code for personal and educational purposes only.
-You are **not allowed** to copy, modify, distribute, or use any part of this project without explicit permission.
-
-For permissions, please open an issue in this repository.
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 ---
 
@@ -29,6 +22,7 @@ python3 -m http.server 8000
 ## 🎯 How to Play
 
 * **WASD** or **Arrow keys** to move
+* On mobile, use the **virtual joystick** (bottom corner — side configurable in Settings)
 * Your hero **shoots automatically** toward the nearest enemy
 * Kill enemies to collect coins
 * Spend coins on **power-ups** as you progress
@@ -79,9 +73,21 @@ Collect coins to unlock upgrades. Each offer presents 3 random choices — the s
 
 ---
 
+## ⚙️ Settings
+
+| Option       | Description                                  |
+| ------------ | -------------------------------------------- |
+| **Language** | Português / English                          |
+| **HUD**      | Show or hide the in-game heads-up display    |
+| **Quality**  | Smooth (linear) or Sharp (nearest-neighbour) |
+| **Font**     | Audiowide or Share Tech Mono                 |
+| **Joystick** | Left or right side (mobile only)             |
+
+---
+
 ## 🛠 Tech
 
-* Phaser 3.55 — game engine
+* [Phaser 3.55](https://phaser.io/) — game engine
 * Procedural pixel art — no external assets
 * Single HTML file — no dependencies, no build tools
 
@@ -89,12 +95,17 @@ Collect coins to unlock upgrades. Each offer presents 3 random choices — the s
 
 ## 🤖 AI Assistance
 
-Parts of this project were developed with the assistance of AI tools (such as Claude AI).
-The code has been reviewed, modified, and integrated by the author.
+Parts of this project were developed with the assistance of AI tools (Claude by Anthropic).
+The code has been reviewed, and integrated by the author.
 
 ---
 
-## 📌 Notes
+## 📜 License
 
-* This project is intended for showcase and portfolio purposes
-* Do not reuse or redistribute without permission
+Copyright (C) 2024 svlucas
+
+This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version**.
+
+This program is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
